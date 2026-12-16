@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+  <OutputType>Exe</OutputType>
+  <TargetFramework>net10.0</TargetFramework>
+  <Nullable>enable</Nullable>
+  <ImplicitUsings>enable</ImplicitUsings>
+</PropertyGroup>
+<ItemGroup>
+  <Compile Include="../Setup/StudioReceipt.cs" Link="StudioReceipt.cs"/>
+  <Compile Include="../Setup/WindowsStatus.cs" Link="WindowsStatus.cs"/>
+  <Compile Include="../App/SetupClient.cs" Link="SetupClient.cs"/>
+  <Compile Include="../App/InstallRuntime.cs" Link="InstallRuntime.cs"/>
+  <Compile Include="../App/InstallJobs.cs" Link="InstallJobs.cs"/>
+  <Compile Include="../App/InstallFlow.cs" Link="InstallFlow.cs"/>
+  <Compile Include="../App/Install.cs" Link="Install.cs"/>
+  <Compile Include="../App/FilterBoard.cs" Link="FilterBoard.cs"/>
+  <Compile Include="../App/Filters.cs" Link="Filters.cs"/>
+  <EmbeddedResource Include="../App/Assets/filters.json" LogicalName="Filters.json"/>
+  <Compile Include="../App/CoreClient.cs" Link="CoreClient.cs"/>
+</ItemGroup>
+</Project>

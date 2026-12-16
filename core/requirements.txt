@@ -1,0 +1,4 @@
+# CPython 3.10 x64. Validated dependency versions are listed in TESTS.md.
+numpy>=1.23.3,<2
+pycryptodomex>=3.23,<4
+cryptography>=46,<47

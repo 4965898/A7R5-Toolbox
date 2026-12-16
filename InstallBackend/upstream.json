@@ -1,0 +1,17 @@
+{
+  "project": "https://github.com/DaCongJiang/dacong-a7r5",
+  "tag": "v1.0",
+  "source_tree": "3f96ca29308571b23d89a023f17f192ff4404a3a",
+  "archive": "https://github.com/DaCongJiang/dacong-a7r5/releases/download/v1.0/A7R5-Studio-v1.0-win64.zip",
+  "archive_sha256": "c7e29823989eff002f6c78bec9fc6e6fbb9dec3c6abea413f1615e5369d0988d",
+  "archive_bytes": 49340344,
+  "source_includes_upstream_binary": false,
+  "offline_bundle": "app/Components/A7R5-Studio-v1.0-win64.zip",
+  "adapter_license": "GPL-3.0-only",
+  "operations": [
+    "probe",
+    "backup",
+    "update"
+  ],
+  "unchanged_engine": true
+}

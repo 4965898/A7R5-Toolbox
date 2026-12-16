@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>false</PublishTrimmed>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/A7R5.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.8.2</Version>
+    <RootNamespace>A7R5Toolbox</RootNamespace>
+    <Product>A7R5 Toolbox</Product>
+    <AssemblyTitle>A7R5 Toolbox</AssemblyTitle>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Setup/StudioReceipt.cs" Link="StudioReceipt.cs" />
+    <ProjectReference Include="../Setup/A7R5Setup.csproj" ReferenceOutputAssembly="false" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4948" />
+    <EmbeddedResource Include="Assets/filters.json" LogicalName="Filters.json" />
+    <Content Include="../InstallBackend/*" Link="InstallBackend/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="Assets/A7R5.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The helper uses the same self-contained win-x64 runtime, in a separate process. -->
+  <Target Name="CopySetupCheck" AfterTargets="Build">
+    <ItemGroup>
+      <SetupFiles Include="../Setup/bin/$(Configuration)/net10.0/win-x64/A7R5Setup.*" Exclude="../Setup/bin/$(Configuration)/net10.0/win-x64/*.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SetupFiles)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+    <Error Condition="!Exists('$(TargetDir)A7R5Setup.exe')" Text="Missing A7R5Setup.exe" />
+  </Target>
+</Project>

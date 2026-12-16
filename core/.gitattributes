@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.pem text eol=lf
+*.ps1 text eol=crlf
+*.json text eol=lf
+*.r5pack binary

@@ -1,0 +1,304 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Windowing;
+using System.Text.Json;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+using Windows.Storage.Pickers;
+using Windows.System;
+using WinRT.Interop;
+using static A7R5Toolbox.Values;
+
+namespace A7R5Toolbox;
+
+public sealed partial class MainWindow : Window
+{
+    private readonly CoreClient core;
+    private readonly Dictionary<string, string> profiles = new();
+    private readonly Dictionary<Firmware, string> files = new();
+    private bool ready, busy, swapping, initialized;
+    private string? cancelFile;
+    private string? active;
+    private int page;
+    private nint Handle => WindowNative.GetWindowHandle(this);
+    private string NameOfCamera => Alias.Visibility == Visibility.Visible ? Alias.Text.Trim() : Camera.SelectedItem as string ?? "";
+    private string MainNo => Mode.SelectedIndex switch { 1 => "4.44", 2 => MainNumber.Text, _ => Next(BodyVersion.Text, 1) };
+    private string RescueNo => Mode.SelectedIndex switch { 1 => "4.45", 2 => BackupNumber.Text, _ => Next(BodyVersion.Text, 2) };
+    private static Visibility Show(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
+    private static Brush ColorOf(string key) => (Brush)Application.Current.Resources[key];
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        BuildLabel.Text = "v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
+        string dir = AppContext.BaseDirectory;
+        string? db = null;
+#if DEBUG
+        if (PreviewDir != null) { dir = PreviewDir; db = Path.Combine(dir, "demo.sqlite3"); }
+#endif
+        core = new(Path.Combine(dir, "R5Core", "R5Core.exe"), db);
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "A7R5.ico"));
+        var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+        double scale = GetDpiForWindow(Handle) / 96.0;
+        int w = Math.Min(area.Width, (int)(1180 * scale)), h = Math.Min(area.Height, (int)(860 * scale));
+        AppWindow.MoveAndResize(new(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
+        if (AppWindow.Presenter is OverlappedPresenter p)
+        {
+            p.PreferredMinimumWidth = Math.Min(area.Width, (int)(865 * scale));
+            p.PreferredMinimumHeight = Math.Min(area.Height, (int)(585 * scale));
+        }
+        AppWindow.Closing += (_, e) =>
+        {
+            if (busy) { e.Cancel = true; Tell("任务仍在进行", cancelFile != null ? "如需退出，请先取消并等待清理完成。" : "请等当前操作完成后再关闭。", InfoBarSeverity.Warning); }
+        };
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint hwnd);
+
+    private void SizeUpdated(object sender, SizeChangedEventArgs e)
+    {
+        if (ContentArea == null || Badge == null || FeaturePanel == null || MainHint == null || RescueHint == null) return;
+        bool compact = e.NewSize.Width < 1000;
+        bool narrow = e.NewSize.Width < 975;
+        Grid.SetRow(FeaturePanel, narrow ? 1 : 0);
+        Grid.SetColumn(FeaturePanel, narrow ? 0 : 1);
+        RightColumn.Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+        ContentArea.Padding = compact ? new Thickness(18, 16, 14, 16) : new Thickness(30, 18, 26, 18);
+        Badge.Visibility = Show(e.NewSize.Width > 1010);
+        RescueHint.Visibility = MainHint.Visibility = Show(e.NewSize.Width >= 925);
+    }
+    private async void Loaded(object sender, RoutedEventArgs e)
+    {
+        if (initialized) return;
+        initialized = true;
+        Nav.SelectedIndex = 0;
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        SetFolder(Path.Combine(local, "Downloads", "A7R5 固件"));
+        try
+        {
+            SetBusy(true);
+            await Reload();
+        }
+        catch (Exception ex) { Error(ex); ChooseName(null); }
+        finally { ready = true; SetBusy(false); }
+#if DEBUG
+        if (PreviewDir == TestFolder) Nav.SelectedIndex = 1;
+        else if (PreviewDir != null) await Preview();
+#endif
+    }
+    private void Tell(string title, string body, InfoBarSeverity severity = InfoBarSeverity.Informational)
+    {
+        Notice.Title = title;
+        Notice.Message = body;
+        Notice.Severity = severity;
+        Notice.IsOpen = true;
+    }
+    private void Error(Exception ex) => Tell("操作未完成", ex.Message, InfoBarSeverity.Error);
+    private void SetBusy(bool value)
+    {
+        busy = value;
+        Nav.IsEnabled = HelpButton.IsEnabled = Scroller.IsEnabled = !value;
+        Refresh();
+    }
+    private async Task Guard(Func<Task> work)
+    {
+        if (busy) return;
+        Notice.IsOpen = false;
+        SetBusy(true);
+        try { await work(); }
+        catch (Exception ex) { Error(ex); }
+        finally { SetBusy(false); }
+    }
+
+    private async Task Reload(string? select = null)
+    {
+        var list = await core.Call(["list"]);
+        profiles.Clear();
+        foreach (var p in list.EnumerateArray()) profiles.Add(p.TextOf("name"), p.TextOf("current"));
+        swapping = true;
+        Camera.Items.Clear();
+        foreach (var name in profiles.Keys) Camera.Items.Add(name);
+        Camera.Items.Add("＋  添加机身");
+        swapping = false;
+        ChooseName(select != null && profiles.ContainsKey(select) ? select : profiles.Keys.FirstOrDefault());
+    }
+    private void ChooseName(string? name)
+    {
+        swapping = true;
+        bool fresh = name == null;
+        active = name;
+        Camera.SelectedIndex = fresh ? profiles.Count : Camera.Items.IndexOf(name);
+        Camera.Visibility = Show(!fresh);
+        Alias.Visibility = Show(fresh);
+        NewControls.Visibility = Show(fresh && profiles.Count > 0);
+        Alias.Text = profiles.Count == 0 ? "我的 A7R V" : "";
+        BodyVersion.Text = name != null ? profiles[name] : "";
+        BodyVersion.IsReadOnly = !fresh; ChangeVersion.Visibility = Show(!fresh);
+        Mode.SelectedIndex = 0;
+        swapping = false;
+        Refresh();
+    }
+    private async void CorrectVersion(object s, RoutedEventArgs e) => await Guard(() => ProfileEditor(active, true));
+    private void BackToCameras(object s, RoutedEventArgs e) => ChooseName(profiles.Keys.FirstOrDefault());
+    private void CameraChanged(object s, SelectionChangedEventArgs e)
+    {
+        if (!ready || swapping || Camera.SelectedIndex < 0) return;
+        ChooseName(Camera.SelectedIndex == profiles.Count ? null : Camera.SelectedItem as string);
+    }
+    private void ModeChanged(object s, SelectionChangedEventArgs e)
+    {
+        if (Manual == null) return;
+        var custom = Mode.SelectedIndex == 2;
+        Manual.Visibility = Show(custom);
+        if (custom) { MainNumber.Text = Next(BodyVersion.Text, 1); BackupNumber.Text = Next(BodyVersion.Text, 2); }
+        Refresh();
+    }
+    private void Edited(TextBox s, TextBoxTextChangingEventArgs e) => Refresh();
+    private string? Invalid()
+    {
+        if (!files.ContainsKey(Firmware.R5)) return "请选择 A7R V 4.00 官方固件";
+        if (!files.ContainsKey(Firmware.Cr)) return "请选择 A7CR 2.01 官方固件";
+        if (NameOfCamera.Length == 0) return "请为机身填写一个本地别名";
+        if (active == null && profiles.ContainsKey(NameOfCamera)) return "机身别名已存在，请换一个名称或返回已有机身";
+        return Problem(BodyVersion.Text, MainNo, RescueNo);
+    }
+    private void Refresh()
+    {
+        if (!ready || swapping) return;
+        MainPreview.Text = MainNo == "" ? "—" : MainNo;
+        RescuePreview.Text = RescueNo == "" ? "—" : RescueNo;
+        string? reason = Invalid();
+        Hint.Text = reason ?? "两个原件均已核对，可以生成";
+        var issue = Problem(BodyVersion.Text, MainNo, RescueNo);
+        VersionNote.Text = issue != null && BodyVersion.Text.Length > 0 ? issue :
+            "恢复包的内容固定，不随勾选项变化。";
+        UpdateFeatures();
+        Generate.IsEnabled = !busy && reason == null;
+    }
+    private async void Navigate(object s, SelectionChangedEventArgs e)
+    {
+        if (ready && !busy && Nav.SelectedIndex >= 0) await Guard(() => OpenPage(Nav.SelectedIndex));
+    }
+    private void Header(string title, string sub)
+    {
+        Heading.Text = title; Subheading.Text = sub;
+        Scroller.ChangeView(null, 0, null, true);
+    }
+    private void UseBuilder(bool show)
+    {
+        Builder.Visibility = Footer.Visibility = Show(show);
+        Other.Visibility = Show(!show);
+        FilterActions.Children.Clear();
+        FilterActions.Visibility = Visibility.Collapsed;
+        Other.Children.Clear();
+        HelpButton.Visibility = Show(show);
+    }
+    private async Task OpenPage(int to)
+    {
+        page = to; UseBuilder(to == 0);
+        switch (to)
+        {
+            case 0: Header("生成固件", "选择两份索尼原件和需要的功能，一次生成功能包与备用恢复包。"); Refresh(); break;
+            case 4: await HistoryPage(); break;
+            case 5: VerifyPage(); break;
+            case 6: HelpPage(); break;
+            case 1: FilterPage(); break;
+            case 2: await InstallPage(); break;
+            case 3: await RecoveryPage(); break;
+        }
+    }
+    private void Guide(object sender, RoutedEventArgs e) => Nav.SelectedIndex = 2;
+    private async Task<ContentDialogResult> Dialog(string title, object content, string? yes = null)
+    {
+        var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = title, Content = content, CloseButtonText = yes == null ? "知道了" : "取消" };
+        if (yes != null) dialog.PrimaryButtonText = yes;
+        return await dialog.ShowAsync();
+    }
+    private async void VersionHelp(object s, RoutedEventArgs e) => await Guard(async () =>
+    {
+        await Dialog("查看机身版本", "在相机上按 MENU，依次打开「设置」→「设置选项」→「版本」。请看机身一栏，例如 4.00，别填镜头版本。\n\n这里不需要连接相机。已登记的版本可在「本地记录」里更正。");
+    });
+    private async void Downloads(object s, RoutedEventArgs e) => await Guard(async () => { await Dialog("下载两份索尼原厂固件", DownloadLinks()); });
+    private string outputFolder = "";
+    private void SetFolder(string dest)
+    {
+        outputFolder = dest;
+        string baseDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Folder.Text = dest == Path.Combine(baseDir, "Downloads", "A7R5 固件") ? "用户文件夹  /  Downloads  /  A7R5 固件" : dest;
+        ToolTipService.SetToolTip(Folder, dest);
+    }
+    private static void LocalFolder(string dest)
+    {
+        if (!Path.IsPathFullyQualified(dest) || dest.StartsWith(@"\\") || new DriveInfo(Path.GetPathRoot(dest)!).DriveType != DriveType.Fixed)
+            throw new IOException("请选择电脑本地磁盘中的目录，不要选择相机、存储卡或网络共享。");
+    }
+    private async Task<string?> SelectFolder()
+    {
+        FolderPicker picker = new(); picker.FileTypeFilter.Add("*"); InitializeWithWindow.Initialize(picker, Handle);
+        return (await picker.PickSingleFolderAsync())?.Path;
+    }
+    private async Task<string?> SelectFile(string ext)
+    {
+        FileOpenPicker picker = new(); picker.FileTypeFilter.Add(ext); InitializeWithWindow.Initialize(picker, Handle);
+        return (await picker.PickSingleFileAsync())?.Path;
+    }
+    private async void ChooseFolder(object s, RoutedEventArgs e) => await Guard(async () =>
+    {
+        if (await SelectFolder() is string path) { LocalFolder(path); SetFolder(path); }
+    });
+    private async void PickFirmware(object s, RoutedEventArgs e) => await Guard(async () =>
+    {
+        if (await SelectFile(".dat") is string path) await AddFiles([path]);
+    });
+    private bool CanDrop => !busy && page == 0 && Builder.Visibility == Visibility.Visible;
+    private void Dragging(object sender, DragEventArgs e)
+    {
+        if (CanDrop && e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            e.AcceptedOperation = DataPackageOperation.Copy; e.DragUIOverride.Caption = "识别官方固件"; e.Handled = true;
+        }
+    }
+    private async void Dropped(object s, DragEventArgs e)
+    {
+        if (!CanDrop || !e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+        e.Handled = true;
+        var def = e.GetDeferral();
+        try
+        {
+            await Guard(async () =>
+            {
+                var items = await e.DataView.GetStorageItemsAsync();
+                if (items.Count is < 1 or > 2 || items.Any(i => i is not StorageFile))
+                    throw new IOException("一次请拖入一份或两份原厂 DAT 文件。");
+                await AddFiles(items.Select(i => i.Path).ToArray());
+            });
+        }
+        finally { def.Complete(); }
+    }
+    private async Task AddFiles(string[] paths)
+    {
+        var added = new HashSet<Firmware>();
+        var errors = new List<string>();
+        foreach (var path in paths)
+        {
+            Hint.Text = "正在核对 " + Path.GetFileName(path) + " …";
+            try
+            {
+                var item = await Firmware.Identify(path);
+                if (!added.Add(item)) { errors.Add("选中了两份相同机型的固件。请补充另一份原件。"); continue; }
+                files[item] = path;
+                bool first = item == Firmware.R5;
+                var icon = first ? R5Icon : CrIcon;
+                icon.Glyph = "\uE73E";
+                (first ? R5Plus : CrPlus).Glyph = "\uE8AB";
+                var label = first ? R5Path : CrPath;
+                label.Text = "已核对 · " + Path.GetFileName(path);
+                ToolTipService.SetToolTip(first ? R5Button : CrButton, path + "\n点击重新选择");
+            }
+            catch (Exception ex) { errors.Add(ex.Message); }
+        }
+        if (errors.Count > 0) Tell("文件未被采用", string.Join("\n", errors.Distinct()) + " 已核对的文件保持不变。", InfoBarSeverity.Warning);
+    }
+}

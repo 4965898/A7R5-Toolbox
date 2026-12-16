@@ -1,0 +1,218 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2026 A7R5 Toolbox contributors
+"""Headless adapter for the independently obtained DaCong A7R5 v1.0 engine.
+The engine's original backup/write/readback transactions remain unchanged.
+No GUI, automatic retry, forced installation, SSH service or arbitrary command API.
+"""
+import contextlib
+import hashlib
+import importlib
+import json
+import os
+from pathlib import Path
+import sys
+import uuid
+
+
+def write_json(path, value):
+    temp = path.with_suffix(".tmp")
+    with temp.open("x", encoding="utf-8") as out:
+        json.dump(value, out, ensure_ascii=False, indent=2)
+        out.flush()
+        os.fsync(out.fileno())
+    temp.replace(path)
+
+
+class Events:
+    def __init__(self, path):
+        self.path = path
+        self.pending = ""
+
+    def emit(self, stage, message):
+        with self.path.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(dict(stage=stage, message=message), ensure_ascii=False) + "\n")
+            out.flush()
+
+    def write(self, text):
+        self.pending += text
+        while "\n" in self.pending:
+            line, self.pending = self.pending.split("\n", 1)
+            try:
+                value = json.loads(line)
+                if isinstance(value.get("progress"), str):
+                    self.emit("working", value["progress"])
+            except (ValueError, AttributeError):
+                pass
+        return len(text)
+
+    def flush(self):
+        pass
+
+
+class Native:
+    def __init__(self, directory):
+        engine = Path(directory).resolve(strict=True)
+        sys.path[:0] = [str(engine), str(engine / "site"), str(engine / "vendor/pmca_source")]
+        self.boot = importlib.import_module("bootstrap")
+        self.common = importlib.import_module("common")
+        self.host = importlib.import_module("host")
+
+    def info(self):
+        return self.boot.selfcheck()
+
+    def probe(self):
+        return self.boot.probe()
+
+    def execute(self, request, job):
+        return self.boot.execute("device", request, job)
+
+    def identity(self):
+        return self.host.identify()
+
+
+def completed(value):
+    return (value.get("task_complete") is True and value.get("device_IO") is True
+            and value.get("simulation") is False and value.get("can_replug") is True
+            and not value.get("error"))
+
+
+def stable(value):
+    return value.get("USB_recovered") is True and not value.get("recovery_error")
+
+
+def same_camera(before, after):
+    # Windows instance is an additional continuity check, not a guarantee of a unique camera identity.
+    return (before.get("model") == after.get("model") == "ILCE-7RM5"
+            and bool(before.get("instance")) and before.get("instance") == after.get("instance")
+            and before.get("location_id") == after.get("location_id")
+            and after.get("kind") == "ordinary")
+
+
+def execute(request, folder, native, events, trace=None):
+    trace = {} if trace is None else trace
+    trace.update(stage="preflight", device_IO=False)
+    action = request["action"]
+    if action == "info":
+        native.info()
+        return dict(state="ready", message="运行组件检查通过，未访问相机。", task_complete=True, device_IO=False)
+    if action == "probe":
+        events.emit("probe", "正在检查相机模式、WinUSB 驱动和接口…")
+        probe = native.probe()
+        write_json(folder / "probe.json", probe)
+        ready = probe.get("driver_ready") is True and probe.get("model") == "ILCE-7RM5"
+        return dict(state="ready" if ready else "not-ready", task_complete=ready, device_IO=True,
+                    message=probe.get("next_step", "未确认相机接口。"))
+    if action != "install" or request.get("approved") is not True:
+        raise ValueError("未收到本次安装确认。")
+    if request.get("current") != "4.00":
+        raise ValueError("首次安装仅支持已确认的原厂 4.00。")
+    events.emit("probe", "检查安装前连接…")
+    probe = native.probe()
+    write_json(folder / "probe.json", probe)
+    if probe.get("driver_ready") is not True or probe.get("model") != "ILCE-7RM5":
+        raise ValueError(probe.get("next_step", "相机尚未就绪。"))
+    backup_dir = folder / "backup"
+    backup_dir.mkdir()
+    events.emit("backup", "正在备份本机更新器，请保持供电和 USB 连接…")
+    trace.update(stage="backup", device_IO=True)
+    backup = native.execute(dict(kind="backup", run_id=uuid.uuid4().hex), backup_dir)
+    trace.update(last=backup, last_kind="backup")
+    if not completed(backup) or backup.get("backup_complete") is not True:
+        not_started = (backup.get("device_IO") is False and backup.get("task_complete") is False
+                       and backup.get("can_replug") is True and not (backup_dir / "ATTEMPT_LOCK").exists())
+        return dict(state="not-started" if not_started else "incomplete", stage="backup",
+                    task_complete=False, device_IO=not not_started, can_replug=backup.get("can_replug") is True,
+                    message=("备份尚未开始。" if not_started else "备份未完成，未进入写入。")
+                    + (backup.get("error") or "请核对任务记录。"))
+    trace["stage"] = "backup-check"
+    trace["safe_stop"] = stable(backup)
+    path = backup_dir / "session/partition1.logical.bin"
+    with path.open("rb") as raw:
+        digest = hashlib.sha256(raw.read()).hexdigest()
+    if path.stat().st_size != native.common.PARTITION_BYTES or digest != backup.get("backup_sha256"):
+        raise ValueError("本机备份长度或读回摘要不一致，未进入写入。")
+    if not stable(backup):
+        return dict(state="connection-uncertain", stage="recovery", device_IO=True,
+                    task_complete=False, USB_recovered=False, can_replug=False,
+                    recovery_error=backup.get("recovery_error"),
+                    message="备份已核对，USB 恢复未确认，未进入写入。请保留连接、供电和备份。"
+                            + str(backup.get("recovery_error") or ""))
+    if backup.get("trust_state") == "installed" and digest == native.common.TARGET_SHA:
+        return dict(state="prepared", task_complete=True, already_prepared=True, can_replug=True,
+                    device_IO=True, USB_recovered=backup.get("USB_recovered", False), screen_confirmation_pending=True,
+                    message="本机更新器已是对应版本，无需重复写入。请确认菜单已恢复。")
+    if backup.get("trust_state") != "original" or digest != native.common.SOURCE_SHA:
+        raise ValueError("本机更新器与原厂 4.00 前像不匹配，未进入写入。")
+    trace["stage"] = "manifest"
+    manifest = dict(kind="backup", task_complete=True, device_IO=True, simulation=False,
+                    backup_sha256=digest, backup_file=str(path.resolve()), preload_name=backup["preload_name"], baseline=backup.get("baseline"),
+                    run_id=backup.get("run_id"), backup_task=str(backup_dir.resolve()))
+    manifest_path = backup_dir / "backup-manifest.json"
+    write_json(manifest_path, manifest)
+    trace["stage"] = "continuity"
+    if not same_camera(backup.get("baseline", {}), native.identity()):
+        raise ValueError("备份后的相机或连接位置有变化，未进入写入。请保留备份与现场。")
+    update_dir = folder / "update"
+    update_dir.mkdir()
+    events.emit("update", "本机备份已验证，正在安装并读回核对更新器…")
+    trace.update(stage="update", safe_stop=False)
+    updated = native.execute(dict(kind="update", run_id=uuid.uuid4().hex,
+                                 force_install=False, backup_manifest=str(manifest_path.resolve())), update_dir)
+    trace.update(last=updated, last_kind="update")
+    if not completed(updated) or updated.get("report", {}).get("complete_partition_readback_verified") is not True:
+        return dict(state="incomplete", stage="update", task_complete=False, device_IO=True,
+                    write_result_unknown=True, can_replug=False,
+                    message=updated.get("error") or "写入或完整读回尚未核实。请保留连接与任务。")
+    usb = stable(updated)
+    return dict(state="prepared", task_complete=True, device_IO=True, can_replug=True,
+                USB_recovered=usb, screen_confirmation_pending=True,
+                message="首次准备及读回完成。" + ("USB 恢复已确认。" if usb else "USB 恢复尚未确认。")
+                    + "请确认机身已恢复正常菜单。")
+
+
+def main(argv=None, factory=Native):
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) != 2 or argv[0] != "--job":
+        return 2
+    folder = Path(argv[1]).resolve(strict=True)
+    events = Events(folder / "events.jsonl")
+    # A single task runs once. Unknown results remain on disk and are never automatically repeated.
+    try:
+        (folder / "STARTED").mkdir()
+    except FileExistsError:
+        return 3
+    result = None
+    trace = {}
+    try:
+        request = json.loads((folder / "request.json").read_text(encoding="utf-8"))
+        if request.get("schema") != 1 or request.get("action") not in ("info", "probe", "install"):
+            raise ValueError("无效的安装请求。")
+        # A parent window can disappear while its elevated child is still running.
+        # Reuse the durable task markers. No second lock or timeout-based override.
+        if request["action"] != "info" and folder.parent.name == "InstallTasks":
+            for other in folder.parent.iterdir():
+                if (other == folder or not (other / "STARTED").is_dir()
+                        or (other / "summary.json").is_file()):
+                    continue
+                prior = json.loads((other / "request.json").read_text(encoding="utf-8"))
+                if prior.get("action") == "install":
+                    raise ValueError("另一次首次准备尚无最终回执，请保留任务并核实。")
+        with contextlib.redirect_stdout(events), contextlib.redirect_stderr(events):
+            result = execute(request, folder, factory(request["engine"]), events, trace)
+    except Exception as error:
+        last = trace.get("last", {})
+        unknown_write = trace.get("stage") == "update" and trace.get("last_kind") != "update"
+        result = dict(state="stopped-before-write" if trace.get("safe_stop") else "incomplete", task_complete=False,
+                      stage=trace.get("stage", "preflight"), write_result_unknown=unknown_write,
+                      USB_recovered=stable(last) if not unknown_write else False,
+                      can_replug=False if unknown_write else last.get("can_replug", False),
+                      message=str(error), device_IO=trace.get("device_IO", False))
+    write_json(folder / "summary.json", result)
+    events.emit("finished", result["message"])
+    return 0 if result.get("task_complete") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+

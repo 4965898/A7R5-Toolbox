@@ -1,0 +1,312 @@
+using A7R5Toolbox;
+using static A7R5Toolbox.Values;
+
+static void Check(bool ok, string what)
+{
+    if (!ok) throw new Exception(what);
+    Console.WriteLine("通过  " + what);
+}
+
+Check(Next("4.09", 1) == "4.10" && Next("4.44", 2) == "4.46", "自动递增");
+Check(Problem("4.44", "4.45", "4.46") == null && Problem("4.96", "4.97", "4.98") == null, "正常组合");
+Check(Problem("4.44", "4.45", "4.44") != null && Problem("4.97", "4.98", "4.99") != null, "恢复版顺序和预留版本");
+Check(!VersionOk("4.5") && !VersionOk(" 4.4") && !VersionOk("4.０４"), "拒绝歧义输入");
+
+string Hash(byte[] raw) => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(raw));
+var original = Filters.Pack(Filters.Defaults());
+Check(Hash(original) == "c8777b689e9c37506abbee49a5dc3964d0000e37b27ef033625122eaf5b77e4f", "24 槽与随包文件逐字节一致");
+Check(Filters.Unpack(original).SequenceEqual(Filters.Defaults()), "精选槽位导入");
+for (int i = 0; i < Filters.Items.Length; i++)
+{
+    foreach (int at in new[] { 0, 23 })
+    {
+        var slots = Enumerable.Repeat(-1, 24).ToArray();
+        slots[at] = i;
+        var data = Filters.Pack(slots);
+        if (at == 0 && i >= 24 && Hash(data) != Filters.Items[i].Original) throw new Exception("原配方不匹配 " + i);
+        if (!Filters.Unpack(data).SequenceEqual(slots)) throw new Exception("槽位异常");
+    }
+}
+Check(Filters.Items.Length == 168, "168 种配方的首尾槽和 144 个单槽原件");
+original[112] ^= 1;
+try { Filters.Unpack(original); throw new Exception("接收了损坏文件"); } catch (InvalidDataException) { }
+var board = new FilterBoard();
+board.Select(3); board.Move(3, 9);
+Check(board.Active == 9 && board.Slots[9] == 3 && board.Slots[3] == 9, "槽位交换");
+board.Undo();
+Check(board.Active == 3 && board.Slots.SequenceEqual(Filters.Defaults()), "撤销恢复选中位置");
+board.Insert = true; board.Move(1, 5);
+Check(board.Slots.Take(7).SequenceEqual(new[] { 0, 2, 3, 4, 5, 1, 6 }), "向后插入顺移");
+board.Move(5, 1);
+Check(board.Slots.SequenceEqual(Filters.Defaults()), "向前插入顺移");
+board.Place(7, 4);
+Check(board.Slots[4] == 7 && board.Slots[7] == 4 && board.Active == 4, "目录重复项自动交换");
+board.Place(167, 9); board.Place(166, 10); board.Select(1); board.Clear();
+var filled = board.Slots.Where(i => i >= 0).ToArray();
+board.Sort(Arrange.Compact);
+Check(board.Slots.Take(23).SequenceEqual(filled) && board.Slots[^1] == -1, "只收拢空位");
+board.Select(7); int focus = board.Slots[7];
+foreach (var mode in new[] { Arrange.Brand, Arrange.Group, Arrange.Short })
+{
+    board.Sort(mode);
+    var order = board.Slots.Take(23).Select(i => Filters.Items[i]).ToList();
+    var names = order.Select(p => mode == Arrange.Brand ? p.Brand : mode == Arrange.Group ? p.Group : p.Short).ToList();
+    Check(board.Slots[board.Active] == focus && board.Slots[23] == -1 && names.GroupBy(n => n).All(g => names.LastIndexOf(g.Key) - names.IndexOf(g.Key) + 1 == g.Count()), "排序并保留选中滤镜 " + mode);
+}
+var dup = Filters.Defaults(); dup[10] = dup[0]; board.Set(dup);
+Check(board.Duplicates == 1, "识别重复");
+try { Filters.Pack(dup); throw new Exception("重复导出"); } catch (InvalidDataException) { }
+board.Dedupe(); Check(board.Slots[10] == -1 && board.Slots[0] == 0, "去重保留最先位置");
+Check(Filters.Items.All(i => Preset.Brands.Contains(i.Brand) && i.Title.Length > 0) && Filters.Items[0].Matches(["Fuji", "万能"]) && Filters.Items.Count(i => i.Matches(["Hasselblad"])) == 2, "七品牌与多关键词检索");
+if (args.Length == 0) return;
+if (args.Length == 2 && args[0] == "--test-operation")
+{
+    try { using var operation = OperationLease.Acquire(args[1]); Environment.ExitCode = 0; }
+    catch (IOException e) when (e.InnerException is IOException) { Environment.ExitCode = 42; }
+    return;
+}
+var root = Directory.CreateDirectory(Path.Combine(Environment.CurrentDirectory, ".test-" + Guid.NewGuid().ToString("N"))).FullName;
+try
+{
+    // All files below are disposable local fixtures. No USB, card enumeration or camera is involved.
+    static bool Reject(Action op)
+    {
+        try { op(); return false; }
+        catch (Exception ex) when (ex is InvalidDataException or IOException) { return true; }
+    }
+    StatusChecks.Run(Check);
+    var runtime = new InstallRuntime(Path.Combine(root,"runtime"));
+    string invalidZip = Path.Combine(root,"bad.zip");
+    File.WriteAllText(invalidZip,"bad");
+    try {await runtime.Acquire(invalidZip,null,CancellationToken.None);throw new Exception("Bad zip");}
+    catch(InvalidDataException) { Check(!runtime.Installed,"错误组件未部署"); }
+    var v1 = Directory.CreateDirectory(Path.Combine(root,"runtime","InstallRuntime","v1.0")).FullName;
+    var previousFile = Path.Combine(v1,"keep.txt");
+    File.WriteAllText(previousFile,"old");
+    Check(runtime.Exists && !runtime.Installed,"空目录不会显示为已获取");
+    try {await runtime.Acquire(invalidZip,null,CancellationToken.None,true);throw new Exception("Bad repair");}
+    catch(InvalidDataException) {Check(File.ReadAllText(previousFile)=="old","错误修复包保留原目录");}
+    Check(InstallRuntime.BundledArchive(root) == null, "缺少随包组件时不自动下载");
+    var bundled = args.Length > 1 ? InstallRuntime.BundledArchive(Path.GetDirectoryName(args[1])!) : null;
+    if (args.Length>2 || bundled!=null)
+    {
+        if (args.Length == 2) Check(File.Exists(bundled),"发行包自动发现原版 ZIP");
+        await runtime.Acquire(args.Length>2 ? args[2] : bundled,null,CancellationToken.None,true);
+        Check(runtime.Installed && File.ReadAllText(Path.Combine(Directory.GetDirectories(
+            Path.GetDirectoryName(v1)!,"previous-*").Single(),"keep.txt"))=="old", "修复组件并保留原目录");
+        runtime.Verify();
+        Check(File.Exists(runtime.Python) && !File.Exists(Path.Combine(runtime.AppDir,"A7R5 Studio.exe")), "只提取无窗口引擎");
+        var nativeFlow = new InstallFlow(Path.Combine(root,"runtime"),
+            Path.Combine(Path.GetDirectoryName(args[1])!,"InstallBackend","backend.py"));
+        var hostCheck = await nativeFlow.Run("info",_=>{});
+        Check(hostCheck.GetProperty("task_complete").GetBoolean() && !hostCheck.GetProperty("device_IO").GetBoolean(),
+            "真实独立进程主机自检，不访问相机");
+    }
+    var interruptedFlow = new InstallFlow(Path.Combine(root,"continuity"), "not-used.py");
+    async Task<int> Peer()
+    {
+        var start = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!)
+            { UseShellExecute=false, CreateNoWindow=true };
+        if (Path.GetFileNameWithoutExtension(start.FileName).Equals("dotnet",StringComparison.OrdinalIgnoreCase))
+            start.ArgumentList.Add(typeof(InstallFlow).Assembly.Location);
+        start.ArgumentList.Add("--test-operation"); start.ArgumentList.Add(Path.Combine(root,"continuity"));
+        using var other = System.Diagnostics.Process.Start(start)!;
+        await other.WaitForExitAsync();
+        return other.ExitCode;
+    }
+    using (interruptedFlow.Reserve())
+        Check(await Peer()==42,"跨进程互斥覆盖管理员确认之前");
+    Check(await Peer()==0,"任务退出后独占权自动释放");
+    string pending = Path.Combine(interruptedFlow.Tasks, "20261216-120000-pending");
+    Directory.CreateDirectory(Path.Combine(pending,"STARTED"));
+    File.WriteAllText(Path.Combine(pending,"request.json"),"{\"action\":\"install\"}");
+    File.WriteAllText(Path.Combine(pending,"summary.json"),"{\"task_complete\":false,\"device_IO\":true}");
+    string latestInfo=Path.Combine(interruptedFlow.Tasks,"20261216-121000-info");
+    Directory.CreateDirectory(latestInfo);
+    File.WriteAllText(Path.Combine(latestInfo,"request.json"),"{\"action\":\"info\"}");
+    Check(interruptedFlow.Interrupted,"运行组件自检不会掩盖未完成的机身任务");
+    File.WriteAllText(Path.Combine(pending,"summary.json"),"""{"state":"prepared","task_complete":true,"device_IO":true,"can_replug":true}""");
+    Check(!interruptedFlow.Interrupted,"已完成任务允许后续正常操作");
+    string damaged = Path.Combine(interruptedFlow.Tasks,"20261216-130000-damaged");
+    Directory.CreateDirectory(Path.Combine(damaged,"STARTED"));
+    File.WriteAllText(Path.Combine(damaged,"request.json"),"{");
+    Check(interruptedFlow.Interrupted,"损坏的已启动任务不导致页面崩溃");
+    var flow = new InstallFlow(Path.Combine(root,"profile"),"unused");
+    var folder = Directory.CreateDirectory(Path.Combine(flow.Tasks,"20261216-120000-00112233")).FullName;
+    Directory.CreateDirectory(Path.Combine(folder,"STARTED"));
+    File.WriteAllText(Path.Combine(folder,"request.json"),"""{"action":"install"}""");
+    var final = Path.Combine(folder,"summary.json");
+    File.WriteAllText(final,"""{"stage":"backup","device_IO":true,"task_complete":false}""");
+    var native = Directory.CreateDirectory(Path.Combine(folder,"backup")).FullName;
+    var nativeResult = Path.Combine(native,"result.json");
+    File.WriteAllText(nativeResult,"""{"kind":"backup","device_IO":false,"task_complete":false,"can_replug":true}""");
+    Check(!flow.Interrupted,"0.8.0 明确未开始备份的原始回执可消除误锁");
+    Directory.CreateDirectory(Path.Combine(native,"ATTEMPT_LOCK"));
+    Check(flow.Interrupted,"有尝试痕迹且材料矛盾时仍暂停");
+    File.WriteAllText(final,"""{"stage":"recovery","state":"connection-uncertain","task_complete":false,"device_IO":true}""");
+    Check(Reject(()=>flow.RequireClear("一号")) && flow.Blocked("二号"),"未关联机身的异常不能被日常卡刷跳过");
+    flow.Records().Single().Associate("一号");
+    Check(flow.Blocked("一号") && !flow.Blocked("二号") && flow.Interrupted,"关联后只暂停受影响机身");
+    File.WriteAllText(final,"""{"stage":"continuity","state":"stopped-before-write","device_IO":true,"task_complete":false,"can_replug":true,"USB_recovered":true}""");
+    Check(!flow.Blocked("一号"),"已安全退出的写入前中止不锁死");
+    Directory.CreateDirectory(Path.Combine(folder,"update"));
+    Check(flow.Blocked("一号"),"写入目录与写入前停止回执矛盾时保护现场");
+    File.WriteAllText(final,"""{"state":"incomplete","stage":"update","task_complete":false,"device_IO":false,"write_result_unknown":true}""");
+    Check(Reject(()=>flow.RequireClear("一号")),"写入未知优先于错误的未操作标记");
+    var setup = args.Length > 1 ? new SetupClient(args[1]) : null;
+    static async Task<bool> Rejected(Task<System.Text.Json.JsonElement> op)
+    {
+        try { await op; return false; }
+        catch (InvalidDataException) { return true; }
+        catch (IOException) { return true; }
+    }
+    if (setup != null)
+    {
+        var info = await setup.Info();
+        Check(info.GetProperty("worker").GetString() == "A7R5Setup" && info.GetProperty("readOnly").GetBoolean(),
+            "后台进程握手只读，不查询设备");
+        Check(await Rejected(new SetupClient(Path.Combine(root, "missing.exe")).Info()), "后端缺失时明确失败");
+        Check(await Rejected(setup.List("relative")), "拒绝相对路径");
+    }
+    var work = Directory.CreateDirectory(Path.Combine(root, "tasks")).FullName;
+    var backup = Directory.CreateDirectory(Path.Combine(work, "20261216-101000-trust-backup")).FullName;
+    var job = Directory.CreateDirectory(Path.Combine(work, "20261216-101300-trust")).FullName;
+    Directory.CreateDirectory(Path.Combine(work, "20261216-101400-firmware"));
+    Check(StudioReceipt.Jobs(root).SequenceEqual(new[] { job, backup }) &&
+          StudioReceipt.Jobs(job).SequenceEqual(new[] { job }), "识别任务目录，按时间倒序分开备份与准备");
+    Check(Reject(() => StudioReceipt.CheckJob(job)), "缺少最终回执不跳过");
+    string result = Path.Combine(job, "result.json");
+    void Receipt(bool done, bool real, bool simulated, bool readback, bool allow, bool force = false) =>
+        File.WriteAllText(result, System.Text.Json.JsonSerializer.Serialize(new {
+            kind="update", task_complete=done, device_IO=real, simulation=simulated, can_replug=allow,
+            force_install=force, report=new {complete_partition_readback_verified=readback} }));
+    Receipt(true,true,false,true,true);
+    Check(StudioReceipt.CheckJob(job) == StudioStep.Prepared, "读取常规准备完成回执");
+    if (setup != null)
+    {
+        var nested = Path.Combine(root, "既有任务 & 记录","A7R5-Studio","A7R5Studio","tasks");
+        var old = Directory.CreateDirectory(Path.Combine(nested, "20261215-180000-trust")).FullName;
+        var newest = Directory.CreateDirectory(Path.Combine(nested, "20261216-114422-trust")).FullName;
+        File.Copy(result, Path.Combine(old, "result.json"));
+        string top = Path.Combine(root, "既有任务 & 记录");
+        var listing = await setup.List(top);
+        Check(listing.GetProperty("total").GetInt32() == 2 && listing.GetProperty("jobs")[0].GetString() == Path.GetFileName(newest),
+            "进程间中文目录与最新任务排序");
+        Check(await Rejected(setup.Check(top, Path.GetFileName(newest))), "最新任务不明时不回退旧成功结果");
+        var previousTask = await setup.Check(top, Path.GetFileName(old));
+        Check(!previousTask.GetProperty("latest").GetBoolean() && previousTask.GetProperty("state").GetString() == "report",
+            "历史结果只显示回执状态");
+        Check(await Rejected(setup.Check(top, "../" + Path.GetFileName(old))), "拒绝把任务名作为任意文件路径");
+        File.WriteAllText(Path.Combine(newest,"result.json"),"{");
+        Check(await Rejected(setup.Check(top, Path.GetFileName(newest))), "回执截断不返回成功");
+        var second = Directory.CreateDirectory(Path.Combine(top, "tasks", Path.GetFileName(old))).FullName;
+        File.Copy(result, Path.Combine(second,"result.json"));
+        Check(await Rejected(setup.Check(top,Path.GetFileName(old))), "两个同名任务不混用");
+    }
+    foreach (var args5 in new[] { (false,true,false,true,true,false), (true,true,true,true,true,false),
+        (true,false,false,true,true,false), (true,true,false,false,true,false),
+        (true,true,false,true,false,false), (true,true,false,true,true,true) })
+    {
+        Receipt(args5.Item1,args5.Item2,args5.Item3,args5.Item4,args5.Item5,args5.Item6);
+        Check(Reject(() => StudioReceipt.CheckJob(job)), "不完整、模拟或非标准回执 " + args5);
+    }
+    string raw = Path.Combine(Directory.CreateDirectory(Path.Combine(backup, "session")).FullName,"partition1.logical.bin");
+    using(var stream=File.Create(raw)) stream.SetLength(25_100_288);
+    static string Digest(string file)
+    {
+        using var stream = File.OpenRead(file);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)).ToLowerInvariant();
+    }
+    var sha = Digest(raw);
+    void BackupResult(string state, string relative = "session/partition1.logical.bin") =>
+        File.WriteAllText(Path.Combine(backup,"result.json"), System.Text.Json.JsonSerializer.Serialize(new {
+            kind="backup",task_complete=true,device_IO=true,simulation=false,can_replug=true,
+            backup_complete=true,backup_relative=relative,backup_sha256=sha,trust_state=state,report=new{capture_verified=true} }));
+    BackupResult("original");
+    File.Copy(result,Path.Combine(folder,"update","result.json"));
+    File.Copy(Path.Combine(backup,"result.json"),nativeResult,true);
+    var ownFile = Path.Combine(Directory.CreateDirectory(Path.Combine(native,"session")).FullName,"partition1.logical.bin");
+    File.Copy(raw,ownFile);
+    var own=flow.Records().Single();
+    Check(own.HasBackup && own.VerifyBackup()==StudioStep.Backup && flow.Blocked("一号"),"单独核对新任务备份不会清除未知写入");
+    using(var stream=File.OpenWrite(ownFile)) stream.WriteByte(1);
+    Check(Reject(()=>own.VerifyBackup()),"工具箱原生任务能检出备份损坏");
+    if (setup != null)
+    {
+        var good = await setup.Check(work,Path.GetFileName(backup));
+        Check(good.GetProperty("state").GetString() == "backup" && !good.ToString().Contains(sha), "后台核对备份，不返回摘要与机身资料");
+    }
+    Check(StudioReceipt.CheckJob(backup) == StudioStep.Backup,"备份完整不等于安装完成");
+    BackupResult("installed");
+    Check(StudioReceipt.CheckJob(backup) == StudioStep.AlreadyPrepared,"已有改动的备份单独标明");
+    BackupResult("original","../session/partition1.logical.bin");
+    Check(Reject(() => StudioReceipt.CheckJob(backup)), "拒绝外部回执中的相对路径跳转");
+    BackupResult("original");
+    using(var stream=File.OpenWrite(raw)) stream.WriteByte(1);
+    Check(Reject(() => StudioReceipt.CheckJob(backup)), "备份单字节损坏被检出");
+    if (setup != null) Check(await Rejected(setup.Check(work,Path.GetFileName(backup))), "后端拒绝受损备份");
+    string testdir = Directory.CreateDirectory(Path.Combine(root,"mock-card")).FullName;
+    string testfile = Path.Combine(root,"sample.dat");
+    string oncard = Path.Combine(testdir,"BODYDATA.DAT");
+    File.WriteAllText(testfile,"Test fixture only");
+    string digest = Digest(testfile);
+    Check(Reject(() => CardPrep.CheckDrive(testdir)),"拒绝把本地子目录当作卡根目录");
+    Check(Reject(() => CardPrep.CopyOrVerify(testfile,testdir,digest,false)) && !File.Exists(oncard), "只读检查不会新建文件");
+    Check(Reject(() => CardPrep.CopyOrVerify(testfile,testdir,sha,true)) && !File.Exists(oncard), "失败不发布 DAT");
+    string extra=Path.Combine(testdir,"BODYDATA (1).DAT");
+    File.WriteAllText(extra,"old");
+    Check(Reject(() => CardPrep.CopyOrVerify(testfile,testdir,digest,true)) && File.ReadAllText(extra)=="old", "卡根目录重名副本拦截");
+    File.Delete(extra);
+    Check(CardPrep.CopyOrVerify(testfile,testdir,digest,true) && Digest(oncard)==digest,"临时文件读回一致再改名");
+    Check(!CardPrep.CopyOrVerify(testfile,testdir,digest,true) && !CardPrep.CopyOrVerify(testfile,testdir,digest,false),"已存在一致文件不重写");
+    File.WriteAllText(oncard,"untouched");
+    Check(Reject(() => CardPrep.CopyOrVerify(testfile,testdir,digest,true)) && File.ReadAllText(oncard)=="untouched","已有不同文件不覆盖");
+    System.Text.Json.JsonElement P(string role="main",string baseline="4.44",string version="4.45",string status="generated") =>
+        System.Text.Json.JsonSerializer.SerializeToElement(new { role,baseline,version,status,folder=root,sha256=digest,bytes=754525608 });
+    CardPrep.Match(P(),P());
+    Check(CardPrep.Problem(P(),"4.44",false)==null && CardPrep.Problem(P(status:"copied"),"4.44",false)==null,"全功能包与拷贝后继续");
+    Check(CardPrep.Problem(P("rescue"),"4.44",false)!=null && Reject(() => CardPrep.Match(P(),P("rescue"))),"恢复包不能混入日常更新");
+    Check(Enumerable.Range(0,15).All(i=>CardPrep.Problem(P(baseline:$"4.44-M{i:00}"),"4.44",false)!=null),"15 种实验组合均不提供复制");
+    Check(CardPrep.Problem(P(),"4.45",false)!=null && CardPrep.Problem(P(),"4.44",true)!=null &&
+        CardPrep.Problem(P(status:"installed"),"4.44",false)!=null && Reject(()=>CardPrep.Match(P(), P(version:"4.46"))), "版本不符或待核实不继续");
+    var client = new CoreClient(args[0], Path.Combine(root, "模拟记录.db"));
+    const string camera = "--camera=外拍 & 测试相机";
+    var item = await client.Call(["profile", camera, "--current", "4.44"]);
+    Check(item.TextOf("current") == "4.44", "中文与特殊字符");
+    var planned = await client.Call(["plan", camera, "--target", "auto"]);
+    Check(planned.TextOf("main") == "4.45" && planned.TextOf("rescue") == "4.46", "与核心版本建议一致");
+    bool rejected = false;
+    try { await client.Call(["plan", camera, "--target", "release"]); }
+    catch (InvalidOperationException ex) { rejected = ex.Message.Contains("高于"); }
+    Check(rejected, "核心错误显示");
+    string signal = Path.Combine(root, "stop");
+    File.WriteAllText(signal, "");
+    bool cancelled = false;
+    try { await client.Make(camera[9..], "4.44", "4.45", "4.46", "a.dat", "b.dat", root, signal, _ => { }); }
+    catch (OperationCanceledException) { cancelled = true; }
+    Check(cancelled && (await client.Call(["history", camera])).GetProperty("packages").GetArrayLength() == 0, "取消后没有生成记录");
+    var export = Path.Combine(root, "导出.json");
+    await client.Call(["export", camera, export]);
+    var other = new CoreClient(args[0], Path.Combine(root, "导入.db"));
+    var imported = await other.Call(["import", export]);
+    Check(imported.TextOf("current") == "4.44" && imported.TextOf("name") == camera[9..], "记录导出与导入");
+    bool conflict = false;
+    try { await other.Call(["import", export]); }
+    catch (InvalidOperationException ex) { conflict = ex.Message.Contains("同名"); }
+    Check(conflict, "保留同名记录");
+    var pendingJson=Path.Combine(root,"待核实.json");
+    string batch = new string('a',32);
+    File.WriteAllText(pendingJson, System.Text.Json.JsonSerializer.Serialize(new {
+        schema=1, camera=new { name="试验",current="4.44",origin="模拟" }, events=Array.Empty<object>(),
+        packages=new[]{new{cam="试验",batch,role="main",version="4.45",status="installed",baseline="4.44",sha256=new string('0',64)}}
+    }));
+    await client.Call(["import",pendingJson]);
+    bool blocked=false;
+    try {await client.Call(["plan","--camera=试验"]); }
+    catch(InvalidOperationException e) {blocked=e.Message.Contains("待核实");}
+    Check(blocked,"待核实期间规划和生成均暂停");
+    var corrected=await client.Call(["record","--camera=试验","--batch",batch,"--role","main","--status","unchanged","--observed","4.44"]);
+    Check(corrected.TextOf("current")=="4.44" && (await client.Call(["plan","--camera=试验"])).TextOf("main")=="4.45",
+        "未生效后原版本可再次规划");
+}
+finally { Directory.Delete(root, true); }

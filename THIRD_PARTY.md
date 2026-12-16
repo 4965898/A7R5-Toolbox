@@ -1,0 +1,53 @@
+# 第三方材料与许可
+
+WinUI 前端与 R5 Core 的原创部分采用 [PolyForm Noncommercial 1.0.0](LICENSE)。这项许可不覆盖第三方软件、原厂固件、第三方图形或其他权利人的内容。请保留各组件许可及致谢。
+
+- 界面采用 [Windows App SDK / WinUI 3](https://github.com/microsoft/WindowsAppSDK) 与 [.NET](https://github.com/dotnet/runtime)，锁定的 NuGet 依赖见源码 App/packages.lock.json。便携版本地部署了 Windows App SDK、.NET 运行库及相关组件，许可和声明见 licenses。入口程序使用 Windows 自带的 .NET Framework。
+- R5 Core 0.4.1 含来自 [REA](https://github.com/Liwenru88/a7r5-rea) 的组件和颜色参数。完整说明见源码 core/THIRD_PARTY.md、core/licenses 和 core/r5core/data/rea。便携版请查看 app/R5Core/THIRD_PARTY.md、app/R5Core/licenses 和 app/R5Core/_internal/r5core/data/rea。运行时 Python 及各库的声明在 app/R5Core/licenses/runtime。
+- 本项目不附索尼原厂安装包，不授予生成固件的再分发权。机型与商标归相关权利人所有。
+
+## 首次安装后端 / First-install backend
+
+[DaCongJiang / A7R5 Studio v1.0](https://github.com/DaCongJiang/dacong-a7r5/tree/v1.0) · [原项目许可](https://github.com/DaCongJiang/dacong-a7r5/blob/v1.0/LICENSE) · [上游声明](https://github.com/DaCongJiang/dacong-a7r5/blob/v1.0/THIRD_PARTY_NOTICES.md)
+
+`InstallBackend` 是独立的 GPL-3.0-only 适配程序，源码、许可证及修改说明随包提供。它调用用户独立获取的大葱 v1.0 引擎，复用原备份、更新器写入和读回实现，未更改原机身协议或载荷。主要新增无窗口 JSON 文件接口、本次备份清单、连接连续性检查与进度传送。离线便携版在 app/Components 保留上游原版 ZIP 和声明。该 ZIP 实际含公开研究签名私钥，与其附带声明有出入。工具箱源码不含原包、私钥或原生载荷。
+
+The separate `InstallBackend` adapter is licensed under GPL-3.0-only with editable source and notices. It invokes the independently acquired original v1.0 engine. The original device protocol and payloads remain unchanged. The adapter adds file-based requests, progress, a backup manifest and continuity checks. The offline build includes the unchanged upstream ZIP and its notices in app/Components. Contrary to the upstream notice, this ZIP includes a public research signing key pair. The source package excludes it.
+
+前端与生成核心继续保留各自许可，PolyForm 条款不覆盖 GPL 后端或原引擎。进程独立不等于自动解决全部许可兼容问题。上游原生载荷、依赖的来源与对应源码需单独核对，本次未证明所有材料均可重新打包公开发行。详见 [后端说明](InstallBackend/README.md)。
+
+## Attribution
+
+A7R5 Toolbox uses components of the [REA 4.31 snapshot](https://github.com/Liwenru88/a7r5-rea/tree/4e8301068cc792545cca92bd1964d2ebf69ec47e). Original code is covered by the included PolyForm Noncommercial terms. Upstream code and assets retain their own notices. See core/THIRD_PARTY.md in the source tree or app/R5Core/THIRD_PARTY.md in the portable app.
+
+The editor uses 142 presets from [Hearts-Ace/sony-r5-colorlab](https://github.com/Hearts-Ace/sony-r5-colorlab), the REA starter selection and two local approximations referencing [HNCS-Lightroom](https://github.com/fishvivfish/HNCS-Lightroom). The two fitted presets are experimental. The editor and its BIN codec are implemented in C#.
+
+## 滤镜配方
+
+142 份预设取自 Hearts-Ace 的 sony-r5-colorlab（a1d588a32d31b95ae8ce717bdf26dfe7150e0c21）filters 目录，保留下面的 MIT 声明。初始 24 槽沿用 REA 4.31 随包精选。两款本地 HNCS 配方为参考 fishvivfish/HNCS-Lightroom（38fbbfc9c593e3ba65ced3a7c08e1d3e84f91ca0）拟合的实验近似值，未附原始配置文件，未获品牌背书。桌面编辑器和文件读写以 C# 独立实现。
+
+The MIT License (MIT)
+
+Copyright (c) 2026 Hearts-Ace and R5 firmware research contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Scope: original host scripts, patch recipes and research documentation only.
+Third-party code, firmware, payloads, personal data and keys keep their own rights.
+See THIRD_PARTY_NOTICES.md.
