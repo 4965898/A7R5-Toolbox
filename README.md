@@ -20,7 +20,8 @@
   <p>
     <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.2/A7R5-Toolbox-0.8.2-Windows-x64-Portable.zip"><b>📦 下载便携版 / Portable</b></a>　·　
     <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.2/SHA256SUMS.txt">SHA-256</a>　·　
-    <a href="docs/guide.md">📖 使用指南 / Guide</a>
+    <a href="docs/guide.md">📖 使用指南 / Guide</a>　·　
+    <a href="docs/research/README.md">🔬 研究笔记 / Research notes</a>
   </p>
   <p><a href="#功能对比">简体中文</a>　/　<a href="#feature-comparison">English</a></p>
 </div>
@@ -53,6 +54,10 @@
 
 > **仅供个人非商业研究。** 机主反馈四项全开的 4.44 已实机运行成功，尚未覆盖所有主体、镜头和长时间拍摄。其余 15 种组合仅做过[离线验证](TESTS.md)，请勿安装。原厂机身可能拒绝研究签名。自定义固件可能导致机身无法启动或数据丢失，备用包无法保证恢复，也不能还原索尼原厂签名。
 
+### 开发记录
+
+为什么选了 17:6，取景和追踪都正常，照片却还是 3:2？[从 21:9 到 65:24](docs/research/aspect.md) 记录了当时漏查的 CP 程序副本。[研究笔记](docs/research/README.md) 还收录滤镜导入、启动黑屏和 Auto 识别的对照实验，以及供开发者和 AI 接续研究的模板。
+
 ### 源码与许可
 
 [构建说明](docs/build.md) · [生成核心](core/README.md) · [差分与维护](core/MAINTAINERS.md) · [第三方来源](THIRD_PARTY.md)
@@ -81,6 +86,10 @@ Thanks to [Liwenru88/a7r5-rea](https://github.com/Liwenru88/a7r5-rea/tree/4e8301
 - **Use the [recovery guide](docs/rescue.png).** Check the screen and access lamp against suggested next steps and locate the matching fallback by camera and batch. If interrupted, preserve the task records and check the current state before proceeding.
 
 > **For personal, noncommercial research only.** The owner reported success with all four features enabled on 4.44. Coverage across subjects, lenses and long sessions is incomplete. The other 15 combinations have only passed [offline checks](TESTS.md). Do not install them. A stock camera may reject research signatures. Custom firmware can prevent startup or cause data loss. A fallback cannot guarantee recovery or restore Sony's original signature.
+
+### Field notes
+
+Why did a 17:6 preview still produce a 3:2 JPEG? [The wide-aspect investigation](docs/research/aspect.md) follows the evidence to a second copy of the CP program. [Research notes](docs/research/README.md) cover filter imports, startup failures, Auto detection and a handoff template for developers and AI assistants. The notes are in Chinese with English summaries.
 
 ### Source and licensing
 
