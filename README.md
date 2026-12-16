@@ -6,7 +6,7 @@
   <p>
     <img src="docs/windows.svg" alt="Windows 10 / 11 x64" />
     <img src="docs/ui.svg" alt="WinUI 3" />
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.2"><img src="docs/toolbox.svg" alt="Toolbox v0.8.2" /></a>
+    <img src="docs/toolbox.svg" alt="Toolbox v0.8.2" />
     <a href="LICENSE"><img src="docs/license.svg" alt="PolyForm Noncommercial 1.0.0" /></a>
   </p>
 </div>
@@ -18,8 +18,10 @@
 
 <div align="center">
   <p>
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.2/A7R5-Toolbox-0.8.2-Windows-x64-Portable.zip"><b>📦 下载便携版 / Portable</b></a>　·　
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.2/SHA256SUMS.txt">SHA-256</a>　·　
+    <strong>源码预览 · Source preview</strong><br/>
+    Windows 便携包尚未发布。The Windows build is not yet available.<br/>
+    <a href="https://github.com/Aestate/A7R5-Toolbox/archive/refs/heads/main.zip"><b>下载源码 / Source ZIP</b></a>　·　
+    <a href="docs/build.md">构建说明 / Build</a>　·　
     <a href="docs/guide.md">📖 使用指南 / Guide</a>
   </p>
   <p><a href="#功能对比">简体中文</a>　/　<a href="#feature-comparison">English</a></p>
@@ -47,7 +49,7 @@
 ### 在电脑上能做什么
 
 - **生成固件**　将 [A7R V 4.00](https://service.sony.com.cn/download/firm/00003037.html) 和 [A7CR 2.01](https://service.sony.com.cn/download/firm/00003057.html) 两份官方文件一起拖入，工具按内容识别同名文件。每次生成一份功能包和一份基于 4.38、不含 Auto 的备用包。**切勿将 A7CR 原件装到 A7R V。**
-- **[首次安装](docs/install.png)**　离线版已附大葱 v1.0 原包。首次打开安装引导时自动在本机核对、部署组件，不会访问相机。原厂 4.00 用户可在 WinUI 3 检查连接、备份并完成更新环境准备。独立后端复用大葱 v1.0 引擎，无需打开它的桌面软件。完成后继续[存储卡更新](docs/card.png)。需要正常开机的机身、WinUSB 和管理员确认，完整实机流程仍待验收。
+- **[首次安装](docs/install.png)**　源码默认构建不附第三方原包。首次安装需另行获取运行组件。原厂 4.00 用户可在 WinUI 3 检查连接、备份并完成更新环境准备。独立后端复用大葱 v1.0 引擎，无需打开它的桌面软件。完成后继续[存储卡更新](docs/card.png)。需要正常开机的机身、WinUSB 和管理员确认，完整实机流程仍待验收。
 - **整理滤镜**　按七个参考品牌筛选，在卡片与[清单](docs/filter-list.png)之间切换。拖动可交换或插入，支持四种自动整理、去重和撤销。可单独导出 `R5NATIVE.BIN`，无需导入固件。
 - **查看[恢复引导](docs/rescue.png)**　根据屏幕和存取灯状态查看建议，按机身和生成批次核对备用包。更新中断或结果不明时保留现场，先核对任务。
 
@@ -76,7 +78,7 @@ Thanks to [Liwenru88/a7r5-rea](https://github.com/Liwenru88/a7r5-rea/tree/4e8301
 ### What you can do on Windows
 
 - **Build firmware.** Drop the official [A7R V 4.00](https://service.sony.com.cn/download/firm/00003037.html) and [A7CR 2.01](https://service.sony.com.cn/download/firm/00003057.html) files together. The app checks the contents and builds a main package plus a separate 4.38-based fallback without Auto. **Never install the A7CR file on the A7R V.**
-- **[First installation](docs/install.png).** The offline build includes the original DaCong v1.0 archive. Opening the guide prepares the runtime locally without contacting a camera. For stock 4.00, the app can check the connection, back up the updater and prepare it for custom updates. A separate headless adapter uses DaCong v1.0 without loading its GUI. Then continue to the [card update](docs/card.png). Requires a normally booting camera, WinUSB and administrator approval. The complete camera workflow remains untested.
+- **[First installation](docs/install.png).** The default source build requires a separate runtime for first installation. For stock 4.00, the app can check the connection, back up the updater and prepare it for custom updates. A separate headless adapter uses DaCong v1.0 without loading its GUI. Then continue to the [card update](docs/card.png). Requires a normally booting camera, WinUSB and administrator approval. The complete camera workflow remains untested.
 - **Arrange filters.** Browse seven reference brands in card or [list view](docs/filter-list.png). Drag to swap or insert, choose one of four sorting options, remove duplicates and undo edits. Export `R5NATIVE.BIN` without loading firmware.
 - **Use the [recovery guide](docs/rescue.png).** Check the screen and access lamp against suggested next steps and locate the matching fallback by camera and batch. If interrupted, preserve the task records and check the current state before proceeding.
 

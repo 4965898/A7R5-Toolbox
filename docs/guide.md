@@ -6,7 +6,7 @@
 
 ## 生成与检查
 
-1. 从 [GitHub Releases](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.2) 下载预览包 `A7R5-Toolbox-0.8.2-Windows-x64-Portable.zip`，核对 `SHA256SUMS.txt` 后完整解压。使用 Windows 10 2004 或更高版本的 x64 系统。双击 **A7R5 Toolbox.exe**，保留旁边的 `app` 文件夹。便携版无需单独安装 Python 或 .NET SDK，程序未做 Authenticode 签名。
+1. 目前仅提供源码。请先按[构建说明](build.md)生成 Windows 应用。使用 Windows 10 2004 或更高版本的 x64 系统。双击 **A7R5 Toolbox.exe**，保留旁边的 `app` 文件夹。便携版无需单独安装 Python 或 .NET SDK，程序未做 Authenticode 签名。
 2. 分别准备 [A7R V 4.00](https://service.sony.com.cn/download/firm/00003037.html) 和 [A7CR 2.01](https://service.sony.com.cn/download/firm/00003057.html) 两份官方原件。文件都叫 `BODYDATA.DAT`，请分目录保存。将两份一起拖到「生成固件」，工具按 SHA-256 识别。**A7CR 文件仅供提取材料，切勿装到 A7R V。**
 3. 在相机的「设置 → 设置选项 → 版本」查看机身版本，按实际值登记。初次使用建议保留默认全开与自动递增。准备至少 4 GB 本地空间，点「生成两份固件」并等待校验完成。
 4. 保留两个目录和 `pair.json`。用「校验固件」核对用途、版本和选装项。生成不会更新机身记录，看到机身实际版本后再到「本地记录」确认。
@@ -68,7 +68,7 @@ For personal, noncommercial research only. The app works on local files. Keep th
 
 ### Generate and verify
 
-1. Download `A7R5-Toolbox-0.8.2-Windows-x64-Portable.zip` and check it against `SHA256SUMS.txt`. Extract the entire archive on x64 Windows 10 version 2004 or later. Open **A7R5 Toolbox.exe** and keep the adjacent `app` folder intact. No separate Python or .NET SDK installation is required. The executable has no Authenticode signature.
+1. The Windows archive is pending. Follow the [build instructions](build.md) on x64 Windows 10 version 2004 or later. Open **A7R5 Toolbox.exe** and keep the adjacent `app` folder intact. No separate Python or .NET SDK installation is required. The executable has no Authenticode signature.
 2. Save the original [A7R V 4.00](https://service.sony.com.cn/download/firm/00003037.html) and [A7CR 2.01](https://service.sony.com.cn/download/firm/00003057.html) files in separate folders. Both are named `BODYDATA.DAT`. Drop them onto **生成固件** in either order. The app checks their SHA-256 hashes. **The A7CR file is a source of components only. Never install it on an A7R V.**
 3. Enter the version displayed under **Setup → Setup Option → Version** on the camera. Start with all features enabled and automatic version numbering. Choose a local folder with at least 4 GB free, click **生成两份固件** and wait for verification.
 4. Keep both folders and `pair.json`. Use **校验固件** to check the package role, version and feature set. Building a package leaves the recorded camera version unchanged. Confirm a new version in **本地记录** only after checking it on the camera.
