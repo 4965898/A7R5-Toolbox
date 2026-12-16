@@ -8,7 +8,7 @@ WinUI 前端与 R5 Core 的原创部分采用 [PolyForm Noncommercial 1.0.0](LIC
 
 ## 首次安装后端 / First-install backend
 
-[DaCongJiang / A7R5 Studio v1.0](https://github.com/DaCongJiang/dacong-a7r5/tree/v1.0) · [原项目许可](https://github.com/DaCongJiang/dacong-a7r5/blob/v1.0/LICENSE) · [上游声明](https://github.com/DaCongJiang/dacong-a7r5/blob/v1.0/THIRD_PARTY_NOTICES.md)
+[大葱蘸大酱（DaCongJiang）](https://github.com/DaCongJiang) · [DaCongJiang/dacong-a7r5 · DaCong A7R5 (A7R5 Studio) v1.0](https://github.com/DaCongJiang/dacong-a7r5/tree/v1.0) · [原项目许可](https://github.com/DaCongJiang/dacong-a7r5/blob/v1.0/LICENSE) · [上游声明](https://github.com/DaCongJiang/dacong-a7r5/blob/v1.0/THIRD_PARTY_NOTICES.md)
 
 `InstallBackend` 是独立的 GPL-3.0-only 适配程序，源码、许可证及修改说明随包提供。它调用用户独立获取的大葱 v1.0 引擎，复用原备份、更新器写入和读回实现，未更改原机身协议或载荷。主要新增无窗口 JSON 文件接口、本次备份清单、连接连续性检查与进度传送。离线便携版在 app/Components 保留上游原版 ZIP 和声明。该 ZIP 实际含公开研究签名私钥，与其附带声明有出入。工具箱源码不含原包、私钥或原生载荷。
 
@@ -20,9 +20,11 @@ The separate `InstallBackend` adapter is licensed under GPL-3.0-only with editab
 
 A7R5 Toolbox uses components of the [REA 4.31 snapshot](https://github.com/Liwenru88/a7r5-rea/tree/4e8301068cc792545cca92bd1964d2ebf69ec47e). Original code is covered by the included PolyForm Noncommercial terms. Upstream code and assets retain their own notices. See core/THIRD_PARTY.md in the source tree or app/R5Core/THIRD_PARTY.md in the portable app.
 
-The editor uses 142 presets from [Hearts-Ace/sony-r5-colorlab](https://github.com/Hearts-Ace/sony-r5-colorlab), the REA starter selection and two local approximations referencing [HNCS-Lightroom](https://github.com/fishvivfish/HNCS-Lightroom). The two fitted presets are experimental. The editor and its BIN codec are implemented in C#.
+The editor uses 142 presets from [Hearts-Ace/sony-r5-colorlab](#滤镜配方), the REA starter selection and two local approximations referencing [fishvivfish/HNCS-Lightroom](https://github.com/fishvivfish/HNCS-Lightroom). The two fitted presets are experimental. The editor and its BIN codec are implemented in C#.
 
 ## 滤镜配方
+
+原仓库 `https://github.com/Hearts-Ace/sony-r5-colorlab` 在本次公开访问核对时返回 404。保留作者 [Michael（Hearts-Ace）](https://github.com/Hearts-Ace) 的原项目名、提交号与许可。The original ColorLab URL returned 404 during review. The original repository name, revision and license are preserved here.
 
 142 份预设取自 Hearts-Ace 的 sony-r5-colorlab（a1d588a32d31b95ae8ce717bdf26dfe7150e0c21）filters 目录，保留下面的 MIT 声明。初始 24 槽沿用 REA 4.31 随包精选。两款本地 HNCS 配方为参考 fishvivfish/HNCS-Lightroom（38fbbfc9c593e3ba65ced3a7c08e1d3e84f91ca0）拟合的实验近似值，未附原始配置文件，未获品牌背书。桌面编辑器和文件读写以 C# 独立实现。
 

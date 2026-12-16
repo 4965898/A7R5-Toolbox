@@ -6,13 +6,22 @@
 
 | 看到的现象 | 先读 | 哪个问题能改变下一步 |
 | --- | --- | --- |
+| 供体逻辑移过来能画框，半按后却丢失 | [PT-01 至 PT-04 · 跨机型移植](porting.md) | UI 模式、扫描项、有效目标、模型编号在哪一层转换？ |
+| 代码能压进去，开机或分配仍失败 | [SP-01 至 SP-05 · 固件空间规划](capacity.md) | 限制来自文件窗口、临时内存、稳态分配还是同时占用？ |
+| 选 FL2 / FL3，拍摄页总显示 ST | [FL-01 / FL-02 · 创意外观](looks.md) | 菜单提交、序列化结果与界面快照一致吗？ |
+| 移动槽位后 BIN 版本变化，或只有小图标更新 | [FT-02 / FT-03 · 24 槽滤镜](filters.md) | 改变的是槽号、记录数、库排序还是菜单资源？ |
+| A 口能拍照对焦，视频待机仍是 MF | [AF-01 / AF-02 · 转接镜头](a-mount.md) | 哪一阶段有实际焦平面变化的证据？ |
 | 取景像宽幅，保存仍是 3:2 | [AS-01 / AS-02 · 21:9 研究和 NOR](aspect.md#as-01--先问哪份程序在处理这张照片) | 拍摄端运行的是验证过的那份程序吗？ |
 | 想把 2.35:1 改成精确 21:9 | [AS-03 · 尺寸与对齐](aspect.md#as-03--219-的算术能复现到哪一步) | 当前检查的是可见尺寸、处理尺寸还是容器字段？ |
 | 卡上文件读完，滤镜仍是零槽 | [FT-01 · 滤镜导入](#ft-01--读完文件后滤镜去了哪里) | 机内保存目录可用吗？ |
 | 更新成功，屏幕仍黑 | [BT-01 · 启动工作区](#bt-01--修好一处后下一段初始化做了什么) | 下一个初始化步骤还会改写这块内存吗？ |
 | 能追人眼，鸟和猫都没框 | [AI-01 · 模型加载](#ai-01--为什么人眼能用仍要检查模型加载) | 开机直接手动指定时能识别同一个目标吗？ |
 
-**证据怎么读**　「实拍」指测过保存文件，「机主观察」指当时看到的行为，「读回」指核对已有内容，「回放」指在电脑上执行选定代码或模型。历史原片、设备镜像与完整实验环境未公开。仓库内可检查当前构建规则，两个 Python 示例只复算文中的数字。
+**证据怎么读**　「实拍」指测过保存文件，「机主观察」指当时看到的行为，「读回」指核对已有内容，「回放」指在电脑上执行选定代码或模型。历史原片、设备镜像与完整实验环境未公开。仓库内可检查当前构建规则。Python 示例只复算文中的数字。
+
+### 交给 AI 时可以直接复制
+
+> 先读与现象对应的案例，再查当前版本的函数和数据。列出供体、目标机、输入来源、最后一个真实执行的步骤，以及第一个由测试补入的值。提出两个会给出不同结果的解释，优先用现成材料检验它们。若测试直接提供了本来需要证明的输出，明确标出它跳过了哪一段。沿用未变的结果，遇到具体矛盾再扩展检查。最后按文末交接模板记录结论。
 
 ## FT-01 · 读完文件后滤镜去了哪里
 
@@ -98,6 +107,8 @@ for cp, ap in [(32, 32), (40, 32), (32, 40), (40, 40)]:
 没有拍摄态证据时保留「未知」。没有新差异时复用既有结果。对外分享时只提供必要的测量值、去标识的复现条件和公开代码链接。
 
 ## English guide
+
+For a new port, read [cross-model porting](porting.md) and [capacity planning](capacity.md) first. For feature-specific comparisons see [FL2 / FL3](looks.md), [24-slot filters](filters.md) and [A-mount AF](a-mount.md). Each article ends with an English summary.
 
 Start with [the aspect-ratio case](aspect.md) if a preview looks correct but the saved JPEG is wrong. The H-series evidence separates the installed file, code visible in service mode and the capture-time program. **FT-01** separates reading a filter file from committing its contents. **BT-01** shows how a second startup fault became visible only after the first was removed. **AI-01** tests both sides of a model transfer before examining inference.
 

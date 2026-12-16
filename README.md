@@ -23,7 +23,7 @@
     <a href="docs/guide.md">📖 使用指南 / Guide</a>　·　
     <a href="docs/research/README.md">🔬 研究笔记 / Research notes</a>
   </p>
-  <p><a href="#功能对比">简体中文</a>　/　<a href="#feature-comparison">English</a></p>
+  <p><a href="#功能对比">简体中文</a>　/　<a href="#feature-comparison">English</a>　·　<a href="#credits">致谢 / Credits</a></p>
 </div>
 
 <table>
@@ -43,7 +43,7 @@
 | A 口对焦 | **独立开关**，调整 LA-EA5 转接时的视频对焦菜单限制。兼容性取决于镜头和模式。 | 已有转接镜头对焦兼容处理。 |
 | 桌面工具 | **Windows 便携版**。四项独立选装，按机身记录版本，可自定义编号、生成配套恢复包和离线验签。 | Apple Silicon Mac 客户端与构建脚本。 |
 
-对照基于 [Liwenru88/a7r5-rea 的 4.31 快照](https://github.com/Liwenru88/a7r5-rea/tree/4e8301068cc792545cca92bd1964d2ebf69ec47e)。感谢 REA 提供的构建工具、滤镜与画幅等基础工作。
+对照基于 [Wenru Li（Liwenru88）的 a7r5-rea 4.31 快照](https://github.com/Liwenru88/a7r5-rea/tree/4e8301068cc792545cca92bd1964d2ebf69ec47e)。特别感谢 **大葱蘸大酱（DaCongJiang）** 提供 [DaCong A7R5（A7R5 Studio）](https://github.com/DaCongJiang/dacong-a7r5) 首次安装引擎，也感谢 **Wenru Li（Liwenru88）** 提供固件构建、滤镜和画幅基础。[完整致谢](#credits)
 
 ### 在电脑上能做什么
 
@@ -56,7 +56,9 @@
 
 ### 开发记录
 
-为什么选了 17:6，取景和追踪都正常，照片却还是 3:2？[从 21:9 到 65:24](docs/research/aspect.md) 记录了当时漏查的 CP 程序副本。[研究笔记](docs/research/README.md) 还收录滤镜导入、启动黑屏和 Auto 识别的对照实验，以及供开发者和 AI 接续研究的模板。
+为什么 17:6 取景正常，照片却还是 3:2？为什么 Auto 能追人眼却认不出鸟？[研究笔记](docs/research/README.md) 收录了失败对照、可复算的例子，以及供开发者和 AI 接续研究的模板。
+
+[跨机型移植](docs/research/porting.md) · [固件空间规划](docs/research/capacity.md) · [21:9 与画幅](docs/research/aspect.md) · [FL2 / FL3](docs/research/looks.md) · [24 槽滤镜](docs/research/filters.md) · [A 口对焦](docs/research/a-mount.md)
 
 ### 源码与许可
 
@@ -76,7 +78,7 @@
 | A-mount AF | **Independent switch** and revised movie AF menu restrictions for LA-EA5. Compatibility varies by lens and mode. | Support for adapted lenses. |
 | Desktop tools | **Portable Windows app** with four feature switches, per-camera version history, custom numbering, paired fallback packages and offline signature checks. | Apple Silicon Mac app and build scripts. |
 
-Thanks to [Liwenru88/a7r5-rea](https://github.com/Liwenru88/a7r5-rea/tree/4e8301068cc792545cca92bd1964d2ebf69ec47e) for the build tools, filter support and custom crops. The table refers to the 4.31 snapshot used for this project.
+Special thanks to **大葱蘸大酱 (DaCongJiang)** for the [DaCong A7R5 (A7R5 Studio)](https://github.com/DaCongJiang/dacong-a7r5) first-install engine and **Wenru Li (Liwenru88)** for the build tools, filter support and custom crops. The comparison uses the [a7r5-rea 4.31 snapshot](https://github.com/Liwenru88/a7r5-rea/tree/4e8301068cc792545cca92bd1964d2ebf69ec47e). [Full credits](#credits)
 
 ### What you can do on Windows
 
@@ -89,10 +91,39 @@ Thanks to [Liwenru88/a7r5-rea](https://github.com/Liwenru88/a7r5-rea/tree/4e8301
 
 ### Field notes
 
-Why did a 17:6 preview still produce a 3:2 JPEG? [The wide-aspect investigation](docs/research/aspect.md) follows the evidence to a second copy of the CP program. [Research notes](docs/research/README.md) cover filter imports, startup failures, Auto detection and a handoff template for developers and AI assistants. The notes are in Chinese with English summaries.
+Why did a 17:6 preview still produce a 3:2 JPEG? Why did eye tracking work while bird detection failed? [Research notes](docs/research/README.md) include controls, worked examples and a handoff template for developers and AI assistants. The notes are in Chinese with English summaries.
+
+[Cross-model porting](docs/research/porting.md) · [Memory and storage](docs/research/capacity.md) · [Wide crops](docs/research/aspect.md) · [FL2 / FL3](docs/research/looks.md) · [24 filter slots](docs/research/filters.md) · [A-mount AF](docs/research/a-mount.md)
 
 ### Source and licensing
 
 [Build from source](docs/build.md) · [Core](core/README.md) · [Patch notes](core/MAINTAINERS.md) · [Third-party notices](THIRD_PARTY.md)
 
 The original frontend and firmware core are source-available under [PolyForm Noncommercial 1.0.0](LICENSE). The separate [InstallBackend](InstallBackend/README.md) is licensed under GPL-3.0-only and is excluded from the PolyForm terms. Third-party terms still apply. The offline portable package retains the published research signing key inside the original upstream archive. The repository includes app source, artwork and build rules. Some firmware changes are supplied as numeric patches. It excludes the full underlying firmware sources, Sony firmware, recognition models, camera backups, private signing keys and installable DAT files. This independent project is unaffiliated with Sony.
+
+<a id="credits"></a>
+
+## 致谢 / Acknowledgements
+
+感谢以下作者及各项目的贡献者公开代码、工具和实验记录。Thank you to the authors and contributors who shared their tools, code and field research.
+
+### 组件与配方 / Components and presets
+
+| 作者与项目 / Author and project | 本项目采用的工作 / Contribution |
+| --- | --- |
+| **[大葱蘸大酱](https://github.com/DaCongJiang)** · [DaCongJiang/dacong-a7r5](https://github.com/DaCongJiang/dacong-a7r5/tree/v1.0) | DaCong A7R5（A7R5 Studio）v1.0 提供首次安装、更新器备份与读回。The separate adapter uses the original first-install engine, updater backup and readback. |
+| **[Wenru Li](https://github.com/Liwenru88)** · [Liwenru88/a7r5-rea](https://github.com/Liwenru88/a7r5-rea) | 固件容器与文件系统工具、图标编码、画幅和滤镜基础、初始 24 槽。Container and filesystem tools, icon encoding, crop and filter foundations, and starter presets. |
+| **[Michael](https://github.com/Hearts-Ace)** · [Hearts-Ace/sony-a7r5-custom-firmware](https://github.com/Hearts-Ace/sony-a7r5-custom-firmware) · [Hearts-Ace/sony-r5-colorlab](THIRD_PARTY.md#滤镜配方) | R5 画幅与色彩研究、经 REA 引入的嵌套组件，以及 142 份 ColorLab 配方。R5 research, components via REA and 142 ColorLab presets. |
+| **[Fishvivfish](https://github.com/fishvivfish)** · [fishvivfish/HNCS-Lightroom](https://github.com/fishvivfish/HNCS-Lightroom) | 两份本地实验配方的拟合参考。Reference for two locally fitted experimental presets. |
+
+### 研究参考与上游基础 / Research references and upstream foundations
+
+| 作者与项目 / Author and project | 参考内容 / Reference |
+| --- | --- |
+| **Erlla** · [Erlla/sony-a7m4-custom-firmware](https://github.com/Erlla/sony-a7m4-custom-firmware) | JPEG 主副图处理、Windows 安装中断后的任务衔接。JPEG slot handling and interrupted installation workflows. |
+| **lzh2016** · [lzh2016zzz/a7cr-fl23-research](https://github.com/lzh2016zzz/a7cr-fl23-research) | A7CR 2.01 的 FL2 / FL3 参数和状态研究。Creative Look parameters and state on the A7CR. |
+| **OsmotischeEnte** · [OsmoticDuck/a7r5-openpano](https://github.com/OsmoticDuck/a7r5-openpano) | 宽幅取景、对焦点与追踪行为对照。Wide framing, focus points and tracking behavior. |
+| **QAQLeonard** · [QAQLeonard/a7c2-tools](https://github.com/QAQLeonard/a7c2-tools) | A7C II 滤镜与颜色参数研究，旧项目名为 a7c2-fl23-research。Filter research cited by upstream components. |
+| **ma1co** · [ma1co/fwtool.py](https://github.com/ma1co/fwtool.py) · **David Buchanan** · [DavidBuchanan314/fwtool.py](https://github.com/DavidBuchanan314/fwtool.py) · [DavidBuchanan314/ILCE-7M4-RE](https://github.com/DavidBuchanan314/ILCE-7M4-RE) | 上游工具引用的固件容器、引导和存储研究。Firmware format, boot and storage research cited upstream. |
+
+[第三方声明 / Notices](THIRD_PARTY.md) · [核心来源 / Core provenance](core/THIRD_PARTY.md) · [嵌套组件原始声明 / Upstream notices](core/licenses/native12/THIRD_PARTY_NOTICES.md)
