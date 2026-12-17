@@ -16,6 +16,16 @@ from work_probe import Operation as WorkProbeOperation
 from trust_operation import Operation as TrustOperation
 from ssh_operation import Operation as SSHOperation
 
+_OVERLAY_TEMPLATES = json.loads(Path(__file__).with_name('templates-stock-absent.json').read_text(encoding='utf-8'))['files']
+
+
+def template_record(name):
+    """New overlay templates are not listed in the untouched upstream templates.json."""
+    record = _OVERLAY_TEMPLATES.get(name)
+    if record is not None:
+        return record
+    return load(ROOT / 'templates.json')['files'].get(name, {})
+
 
 class JoinedSSH:
     def __init__(self, package, channel_factory=Channel):
@@ -83,24 +93,28 @@ def package_base(job, run, baseline):
 
 def prepare_capture(job, run, baseline, *, probe=False):
     template='work-probe.so' if probe else 'capture.so'
-    if load(ROOT/'templates.json')['files'].get(template,{}).get('control_layout')!='ram-v2':
+    if template_record(template).get('control_layout')!='ram-v2':
         raise ValueError('捕获模板不支持RAM控制文件，请重新构建客户端；未开始上传')
     package, cfg = package_base(job, run, baseline)
     cfg.update(capture_path='/tmp_wbshd/a7r5-capture-'+run+'/partition.bin',
                capture_control_layout='ram-v2',
                expected_output_begin='A7R5_CAPTURE_BEGIN '+run+'\n', expected_output_end='A7R5_CAPTURE_END '+run+'\n')
     if not probe:
-        if load(ROOT/'templates.json')['files'][template].get('capture_format')!='ram-16k-v1':
+        if template_record(template).get('capture_format')!='ram-16k-v1':
             raise ValueError('捕获模板分块布局不符，请重新构建客户端；未开始上传')
         cfg['capture_format']='ram-16k-v1'
-        if load(ROOT/'templates.json')['files'].get('capture-cleanup.so',{}).get('cleanup_policy')!='verified-current-ram-v2':
+        if template_record('capture-cleanup.so').get('cleanup_policy')!='verified-current-ram-v2':
             raise ValueError('缺少本次RAM副本清理模板，请重新构建客户端；未开始上传')
         cfg['capture_cleanup_policy']='verified-current-ram-v2'
         write_payload(package/'materials/capture-cleanup.so',render_template('capture-cleanup.so',run))
-        manifest = load(ROOT/'templates.json')['files']
         for name in ('capture-stock-absent.so','capture-cleanup-stock-absent.so'):
-            if name not in manifest:
+            if not template_record(name):
                 raise ValueError('缺少缺失预加载兼容模板：'+name+'；未开始上传')
+        absent_capture=template_record('capture-stock-absent.so')
+        absent_cleanup=template_record('capture-cleanup-stock-absent.so')
+        if (absent_capture.get('control_layout')!='ram-v2' or absent_capture.get('capture_format')!='ram-16k-v1'
+                or absent_cleanup.get('cleanup_policy')!='verified-current-ram-v2'):
+            raise ValueError('缺失预加载兼容模板布局或状态策略不符，请重新构建客户端；未开始上传')
         write_payload(package/'materials/capture-stock-absent.so',render_template('capture-stock-absent.so',run))
         write_payload(package/'materials/capture-cleanup-stock-absent.so',render_template('capture-cleanup-stock-absent.so',run))
     save(package/'config.json', cfg)
@@ -112,7 +126,7 @@ def prepare_capture(job, run, baseline, *, probe=False):
 def prepare_update(job, run, baseline, backup_manifest, *, force=False):
     if type(force) is not bool:raise ValueError('强制模式标记必须为布尔值')
     if force:
-        template=load(ROOT/'templates.json')['files'].get('trust-force.so',{})
+        template=template_record('trust-force.so')
         if (template.get('control_layout')!='ram-v2' or template.get('force_policy')!='fixed-258-v1'
                 or template.get('readback_format')!='planned-sectors-v2'
                 or template.get('resource_policy')!='planned-sectors-32m-v1'):
@@ -172,7 +186,7 @@ def prepare_update(job, run, baseline, backup_manifest, *, force=False):
     else:
         if preload_name not in values:raise ValueError('备份预加载类型未适配')
         template_name='trust-'+preload_name+'.so';expected_preload=dict(expected_preload_hex=values[preload_name])
-    if load(ROOT/'templates.json')['files'].get(template_name,{}).get('control_layout')!='ram-v2':
+    if template_record(template_name).get('control_layout')!='ram-v2':
         raise ValueError('信任更新模板不支持RAM控制文件，请重新构建客户端；未开始上传')
     ram = '/tmp_wbshd/a7r5-trust-'+run
     cfg.update(trust_control_layout='ram-v2',**expected_preload, ram_dir=ram, journal_path=ram+'/journal',

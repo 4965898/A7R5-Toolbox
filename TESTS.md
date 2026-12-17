@@ -1,12 +1,12 @@
-# A7R5 Toolbox 0.8.5 离线验收
+# A7R5 Toolbox 0.8.6 离线验收
 
 Windows x64、.NET SDK 10.0.405、Windows App SDK 1.8.260921001。使用候选 Release 构建测试，未接机。
 
-150 项 Toolbox 桌面与独立进程检查通过。另有 8 项首次安装假通道合同测试（真实 `transport.Channel` + 假 USB 驱动）、35 项安装后端测试、4 个 AArch64 模板构建与标准包自检通过；另以主机 C 回放真实 `trust_apply_fd`，对机主原厂前像生成目标 `d0beca...`。本版新增原厂 4.00 缺少 `/etc/ld.so.preload` 的首次安装兼容路径，以及整分区前像不等于内置参考值时的逐设备校验与目标生成。
+150 项 Toolbox 桌面与独立进程检查通过。另有 9 项首次安装假通道合同测试（真实 `transport.Channel` + 假 USB 驱动）、35 项安装后端测试、4 个 AArch64 模板构建与标准包自检通过；另以主机 C 回放真实 `trust_apply_fd`，对机主原厂前像生成目标 `d0beca...`。本版修复 0.8.5 在真实运行时没有合并覆盖模板清单、导致首次安装准备在未开始上传前报“缺少缺失预加载兼容模板：capture-stock-absent.so”的问题；同时保留原厂 4.00 缺少 `/etc/ld.so.preload` 的首次安装兼容路径，以及整分区前像不等于内置参考值时的逐设备校验与目标生成。
 
 这些首次安装路径仅在电脑端通过测试：AArch64 模板没有在真实相机执行，真实缺失预加载读取、P1 备份/清理、信任写入/读回、退出与 USB 恢复均未实机验收。`0x10000006` 的原因仍未知，只有机内 `open()==ENOENT` 才走缺失分支；其他错误仍停止。逐设备路径只覆盖缺失预加载的正常非强制安装，并要求四个 updater 库为已审查固定版本；可读基线且前像不是 `acf32...`、强制安装、SSH 等仍未支持。本版未重新做实际窗口 UIA 点测；0.8.4 的实际窗口记录属于上一版。固件生成核心/R5 Core 0.4.2 沿用了 0.8.4 的 29 项核心测试结果。
 
-150 desktop and separate-process Toolbox checks pass. Another 8 first-install fake-channel contract tests, 35 install-backend tests, four AArch64 template builds and the standard-package self-check pass; a host C replay of the real `trust_apply_fd` derives `d0beca...` from the owner's original preimage. This candidate adds the stock-4.00-first-install path for a missing `/etc/ld.so.preload` and per-device validation/target derivation when the whole-partition preimage differs from the built-in reference.
+150 desktop and separate-process Toolbox checks pass. Another 9 first-install fake-channel contract tests, 35 install-backend tests, four AArch64 template builds and the standard-package self-check pass; a host C replay of the real `trust_apply_fd` derives `d0beca...` from the owner's original preimage. This patch fixes 0.8.5's failure to merge the overlay-template manifest in the real runtime, which stopped first-install preparation before upload with “缺少缺失预加载兼容模板：capture-stock-absent.so”; it retains the stock-4.00 missing-preload path and per-device target derivation when the whole-partition preimage differs from the built-in reference.
 
 These first-install paths are host-tested only: the AArch64 templates have not run on a real camera, and the missing-preload read, P1 backup/cleanup, trust write/readback, exit and USB recovery have not been accepted on hardware. The cause of `0x10000006` remains unknown; only an in-camera `open()==ENOENT` enters the missing branch. The per-device path covers only the missing-preload normal, non-forced flow and still requires the four reviewed updater libraries; readable baselines whose preimage is not `acf32...`, forced installation and SSH remain unsupported. The actual-window UIA checks were not rerun for this candidate; the prior 0.8.4 window records belong to the previous release. The unchanged R5 Core 0.4.2 retains the 29 core-test results from 0.8.4.
 

@@ -9,7 +9,9 @@
       "fields": {
         "run": 19
       },
-      "configuration_matches_compilation": true
+      "configuration_matches_compilation": true,
+      "control_layout": "ram-v2",
+      "capture_format": "ram-16k-v1"
     },
     "capture-cleanup-stock-absent.so": {
       "sha256": "6a8d07281725c368f3231025b8699baf5a26a6770d4adf450d335474f04e6aca",
@@ -17,7 +19,8 @@
       "fields": {
         "run": 27
       },
-      "configuration_matches_compilation": true
+      "configuration_matches_compilation": true,
+      "cleanup_policy": "verified-current-ram-v2"
     },
     "trust-stock-absent.so": {
       "sha256": "be5ad218d82b4dc0b38294c0fd1e1aba9185e46a798380c43f05f4a221aacd8b",
@@ -25,7 +28,8 @@
       "fields": {
         "run": 21
       },
-      "configuration_matches_compilation": true
+      "configuration_matches_compilation": true,
+      "control_layout": "ram-v2"
     },
     "trust-profile-template.so": {
       "sha256": "7d0c868cec3ea47c633c3d07e373d9b491dd421af214f72b09ea97e0f10ec087",
@@ -80,7 +84,9 @@
             "bytes": 132096
           }
         }
-      }
+      },
+      "control_layout": "ram-v2",
+      "profile_template": true
     }
   }
 }

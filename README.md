@@ -6,34 +6,34 @@
   <p>
     <img src="docs/windows.svg" alt="Windows 10 / 11 x64" />
     <img src="docs/ui.svg" alt="WinUI 3" />
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.5"><img src="docs/toolbox.svg" alt="Toolbox v0.8.5" /></a>
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.6"><img src="docs/toolbox.svg" alt="Toolbox v0.8.6" /></a>
     <a href="LICENSE"><img src="docs/license.svg" alt="PolyForm Noncommercial 1.0.0" /></a>
   </p>
 </div>
 
 > [!WARNING]
-> **0.8.5 候选版 · 原厂 4.00 机身的首次安装尚未实机验收。** 已验证电脑端流程。已有的 4.44 实机反馈不覆盖本工具的首次安装。请保留本机备份，安装中断可能导致相机无法启动。
+> **0.8.6 候选版 · 原厂 4.00 机身的首次安装尚未实机验收。** 已验证电脑端流程。已有的 4.44 实机反馈不覆盖本工具的首次安装。请保留本机备份，安装中断可能导致相机无法启动。
 >
-> **0.8.5 candidate · First installation on a stock 4.00 camera has not been tested on hardware.** Testing covers the Windows workflow. The owner's 4.44 results do not validate first installation with this tool. Keep your camera's own backup. Interrupting installation may prevent startup.
+> **0.8.6 candidate · First installation on a stock 4.00 camera has not been tested on hardware.** Testing covers the Windows workflow. The owner's 4.44 results do not validate first installation with this tool. Keep your camera's own backup. Interrupting installation may prevent startup.
 
 > [!NOTE]
-> **0.8.5 首次安装兼容候选：** `InstallBackend/engine_compat/` 为上游客机缺少 `/etc/ld.so.preload` 的情况加入候选兼容路径。主机读取遇到 `0x10000006` 后只记未知，随后尝试只接受机内真实 `open()==-ENOENT` 的缺失专用备份模板；备份内容、终态核对通过且本地副本保存成功后，才记录配置状态。机内清理结果、备份任务是否完成、普通 USB 是否恢复分别记录，任何单项都不能独立证明可以继续安装或拔线。其他结果仍停止。若整分区前像不等于内置参考值，候选还会在主机端核对更新器关键文件、符号和校验清单；通过后从该设备自己的备份生成目标与 258 行写入计划，再继续更新。这条逐设备路径目前只支持缺失预加载、正常非强制安装。原版 v1.0 ZIP 和原有可读基线载荷不变。上述路径已通过电脑端测试和主机 C 回放，尚未在真实原厂机身验收；本版是实机验收候选，不是已通过硬件验证的发布版。
+> **0.8.6 首次安装兼容候选：** `InstallBackend/engine_compat/` 为上游客机缺少 `/etc/ld.so.preload` 的情况加入候选兼容路径。主机读取遇到 `0x10000006` 后只记未知，随后尝试只接受机内真实 `open()==-ENOENT` 的缺失专用备份模板；备份内容、终态核对通过且本地副本保存成功后，才记录配置状态。机内清理结果、备份任务是否完成、普通 USB 是否恢复分别记录，任何单项都不能独立证明可以继续安装或拔线。其他结果仍停止。若整分区前像不等于内置参考值，候选还会在主机端核对更新器关键文件、符号和校验清单；通过后从该设备自己的备份生成目标与 258 行写入计划，再继续更新。这条逐设备路径目前只支持缺失预加载、正常非强制安装。原版 v1.0 ZIP 和原有可读基线载荷不变。上述路径已通过电脑端测试和主机 C 回放，尚未在真实原厂机身验收；本版是实机验收候选，不是已通过硬件验证的发布版。
 >
-> **0.8.5 first-install compatibility candidate:** `InstallBackend/engine_compat/` adds a candidate path for stock cameras without `/etc/ld.so.preload`. A host `0x10000006` stays unknown; the host then tries a capture template that only accepts an in-camera `open()==ENOENT`. After its backup content/terminal state pass and the local copy is persisted, the host records the configuration state. In-camera cleanup, overall task completion and ordinary USB recovery are recorded separately; none alone proves it is safe to continue or unplug. Any other result still stops. If the whole-partition preimage differs from the built-in reference, the candidate validates the updater's key files, symbols and checksum, then derives the target and 258-row write plan from that device's own backup before continuing. This per-device path currently covers only the missing-preload normal, non-forced flow. The v1.0 ZIP and existing readable-baseline payloads are unchanged. These paths have host-side offline/fake-channel tests and a host C replay, not hardware acceptance; this is a hardware-validation candidate, not a hardware-verified release.
+> **0.8.6 first-install compatibility candidate:** `InstallBackend/engine_compat/` adds a candidate path for stock cameras without `/etc/ld.so.preload`. A host `0x10000006` stays unknown; the host then tries a capture template that only accepts an in-camera `open()==ENOENT`. After its backup content/terminal state pass and the local copy is persisted, the host records the configuration state. In-camera cleanup, overall task completion and ordinary USB recovery are recorded separately; none alone proves it is safe to continue or unplug. Any other result still stops. If the whole-partition preimage differs from the built-in reference, the candidate validates the updater's key files, symbols and checksum, then derives the target and 258-row write plan from that device's own backup before continuing. This per-device path currently covers only the missing-preload normal, non-forced flow. The v1.0 ZIP and existing readable-baseline payloads are unchanged. These paths have host-side offline/fake-channel tests and a host C replay, not hardware acceptance; this is a hardware-validation candidate, not a hardware-verified release.
 
 <div align="center">
   <p>
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.5/A7R5-Toolbox-0.8.5-Windows-x64-Portable.zip"><b>📦 下载便携版 / Portable</b></a>　·　
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.5/SHA256SUMS.txt">SHA-256</a>　·　
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.6/A7R5-Toolbox-0.8.6-Windows-x64-Portable.zip"><b>📦 下载便携版 / Portable</b></a>　·　
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.6/SHA256SUMS.txt">SHA-256</a>　·　
     <a href="docs/guide.md">📖 使用指南 / Guide</a>　·　
     <a href="docs/research/README.md">🔬 研究笔记 / Research notes</a>
   </p>
   <p><a href="#功能对比">简体中文</a>　/　<a href="#feature-comparison">English</a>　·　<a href="#credits">致谢 / Credits</a></p>
 </div>
 
-**0.8.5 更新**　首次安装兼容：支持原厂 4.00 缺少 `/etc/ld.so.preload` 的备份与安装路径；当整分区前像不等于内置参考值时，主机先核对更新器关键结构和校验，再从该机自己的备份生成目标与写入计划。仍需原厂 4.00、正常开机、WinUSB 与管理员确认；尚未实机验收。
+**0.8.6 更新**　修复 0.8.5 在真实运行时没有合并覆盖模板清单、首次安装准备在未开始上传前即报“缺少缺失预加载兼容模板：capture-stock-absent.so”的问题。保留原厂 4.00 缺少 `/etc/ld.so.preload` 的兼容路径，以及整分区前像不等于内置参考值时的逐设备校验与目标生成；仍需原厂 4.00、正常开机、WinUSB 与管理员确认，尚未实机验收。
 
-**0.8.5 update**　First-install compatibility: support stock 4.00 cameras without `/etc/ld.so.preload`, and validate the updater's key structures and checksum before deriving a target and write plan from the device's own backup when its whole-partition preimage differs from the built-in reference. The camera must boot normally; WinUSB and administrator confirmation are still required. Not tested on hardware.
+**0.8.6 update**　Fix 0.8.5's missing merged overlay-template manifest in the real runtime, which stopped first-install preparation before upload with “缺少缺失预加载兼容模板：capture-stock-absent.so；未开始上传”. Retains the stock-4.00 missing-preload and per-device preimage target-generation paths. The camera must boot normally; WinUSB and administrator confirmation are still required. Not tested on hardware.
 
 <table>
   <tr>
