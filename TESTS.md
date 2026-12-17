@@ -1,4 +1,20 @@
-# A7R5 Toolbox 0.8.3 离线验收
+# A7R5 Toolbox 0.8.4 离线验收
+
+Windows x64、.NET SDK 10.0.405、Windows App SDK 1.8.260921001。使用正式 Release 构建测试，电脑端记录在结束后还原。
+
+119 项桌面与独立进程检查通过，包含 8 项导入边界检查。实际窗口覆盖首次打开三个回答、重开默认生成页、单份 Windows Shell 文件、两份同名 DAT、两个所在文件夹、多选、取消选择、空文件夹、提示按钮继续导入、无效文件后保留有效输入，以及页面切换。来源错误的完整原因尚未收到，已复现文件夹导入的旧版报错。
+
+119 desktop and separate-process checks pass, including eight import boundary checks. Release-window checks cover all three first-run choices, reopening the builder, Windows Shell files, two identically named DATs, containing folders, multi-selection, picker cancellation, empty folders, recovery through the error action, retention of valid inputs and page navigation. The reporter's full original error was unavailable; the previous folder-import error was reproduced.
+
+本轮签名材料和首次安装后端与 0.8.3 相同。R5 Core 0.4.2 为目录改名交付增加最多三次尝试，总等待一秒，持续失败仍报错。29 项核心测试通过。沿用此前官方输入生成结果、22 项后端检查及模拟高编号 USB 拓扑结果。首次安装、实际驱动切换、高编号 USB 通信与真实中断恢复仍未实机验收。没有用模拟数据宣称机身安装成功。
+
+Signing inputs and the first-install backend are unchanged from 0.8.3. R5 Core 0.4.2 allows up to three attempts, with one second of total waiting, for transient Windows directory publication errors. All 29 core tests pass. Persistent errors are still reported. Existing official-input generation results, 22 backend checks and simulated high-numbered USB topology results remain applicable. Camera installation, real driver changes, high-numbered USB communication and recovery from actual interruptions have not been tested on hardware.
+
+正式窗口从 A7R V 4.00 和 A7CR 2.01 生成标准 4.44 功能包和 4.45 恢复包，各 754,525,608 B。两份均经过原生生成核心的 147 成员核对、双库验签、736,841 帧与完整明文回读，最终 SHA-256 与既有标准参考一致。另验证完成后返回、取消和原件丢失时均回到生成页；保留有效输入，测试偏好和历史已还原。
+
+The actual Release window built the standard 4.44 main and 4.45 fallback from A7R V 4.00 and A7CR 2.01 originals. Each DAT is 754,525,608 bytes. The native core compared all 147 members, verified signatures with two libraries, checked 736,841 frames and read back the entire plaintext. Both final SHA-256 digests match the existing references. Completion, cancellation and missing-source errors return to the builder. Valid inputs are preserved and test preferences and history were restored.
+
+# 0.8.3 及之前的验收记录
 
 测试环境为 Windows x64、.NET SDK 10.0.405、Windows App SDK 1.8.260921001 和 R5 Core 0.4.1。仅在开发电脑验证。没有安装到相机。
 

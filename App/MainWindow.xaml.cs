@@ -93,6 +93,7 @@ public sealed partial class MainWindow : Window
     }
     private void Tell(string title, string body, InfoBarSeverity severity = InfoBarSeverity.Informational)
     {
+        Notice.ActionButton = null;
         Notice.Title = title;
         Notice.Message = body;
         Notice.Severity = severity;
@@ -251,10 +252,22 @@ public sealed partial class MainWindow : Window
     {
         if (await SelectFolder() is string path) { LocalFolder(path); SetFolder(path); }
     });
-    private async void PickFirmware(object s, RoutedEventArgs e) => await Guard(async () =>
+    private async void PickFirmware(object s, RoutedEventArgs e) => await Guard(PickFirmwareFiles);
+    private async Task PickFirmwareFiles()
     {
-        if (await SelectFile(".dat") is string path) await AddFiles([path]);
-    });
+        try
+        {
+            FileOpenPicker picker = new();
+            picker.FileTypeFilter.Add(".dat");
+            InitializeWithWindow.Initialize(picker, Handle);
+            var selected = await picker.PickMultipleFilesAsync();
+            if (selected.Count > 0) await ImportFirmware(selected.Select(i => i.Path).ToArray());
+        }
+        catch (Exception ex)
+        {
+            Tell("未能选择固件", $"请先把 DAT 保存到电脑，再从文件资源管理器拖入。错误码 0x{ex.HResult:X8}", InfoBarSeverity.Warning);
+        }
+    }
     private bool CanDrop => !busy && page == FirstInstallPreference.BuilderTab && Builder.Visibility == Visibility.Visible;
     private void Dragging(object sender, DragEventArgs e)
     {
@@ -263,22 +276,54 @@ public sealed partial class MainWindow : Window
             e.AcceptedOperation = DataPackageOperation.Copy; e.DragUIOverride.Caption = "识别官方固件"; e.Handled = true;
         }
     }
+    private static async Task<string[]> ReadDrop(DragEventArgs e)
+    {
+        var def = e.GetDeferral();
+        try
+        {
+            var items = await e.DataView.GetStorageItemsAsync();
+            return items.Select(i => i.Path).ToArray();
+        }
+        finally { def.Complete(); }
+    }
+
     private async void Dropped(object s, DragEventArgs e)
     {
         if (!CanDrop || !e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         e.Handled = true;
-        var def = e.GetDeferral();
-        try
+        e.AcceptedOperation = DataPackageOperation.Copy;
+        // Request paths while the target is enabled. Release the drop before hashing large DATs.
+        var pending = ReadDrop(e);
+        await Guard(async () =>
         {
-            await Guard(async () =>
+            string[] paths;
+            try { paths = await pending; }
+            catch (Exception ex)
             {
-                var items = await e.DataView.GetStorageItemsAsync();
-                if (items.Count is < 1 or > 2 || items.Any(i => i is not StorageFile))
-                    throw new IOException("一次请拖入一份或两份原厂 DAT 文件。");
-                await AddFiles(items.Select(i => i.Path).ToArray());
-            });
+                ImportWarning("Windows 未能传递拖入的文件", $"请把 DAT 保存到电脑后点击「选择 DAT」。错误码 0x{ex.HResult:X8}");
+                return;
+            }
+            await ImportFirmware(paths);
+        });
+    }
+
+    private void ImportWarning(string title, string message)
+    {
+        Tell(title, message, InfoBarSeverity.Warning);
+        Notice.ActionButton = ActionButton("选择 DAT", PickFirmwareFiles);
+    }
+
+    private async Task ImportFirmware(string[] entries)
+    {
+        string[] paths;
+        try { paths = await Task.Run(() => Firmware.ResolveInputs(entries)); }
+        catch (InvalidDataException ex) { ImportWarning("未能导入固件", ex.Message); return; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ImportWarning("无法读取文件夹", $"请直接选择电脑上的原厂 DAT 文件。错误码 0x{ex.HResult:X8}");
+            return;
         }
-        finally { def.Complete(); }
+        await AddFiles(paths);
     }
     private async Task AddFiles(string[] paths)
     {
@@ -302,6 +347,6 @@ public sealed partial class MainWindow : Window
             }
             catch (Exception ex) { errors.Add(ex.Message); }
         }
-        if (errors.Count > 0) Tell("文件未被采用", string.Join("\n", errors.Distinct()) + " 已核对的文件保持不变。", InfoBarSeverity.Warning);
+        if (errors.Count > 0) ImportWarning("文件未被采用", string.Join("\n", errors.Distinct()) + " 已核对的文件保持不变。");
     }
 }

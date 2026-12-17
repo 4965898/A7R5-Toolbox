@@ -128,6 +128,34 @@ internal record Firmware(string Model, string Version, string Hash, long Length,
     internal static readonly Firmware Cr = new("A7CR", "2.01",
         "6f0e088e2aea121fcb6fc32bf57b225c68705939a284741d529d477f0ad90128", 1140252120,
         "https://service.sony.com.cn/download/firm/00003057.html");
+    internal static string[] ResolveInputs(IReadOnlyList<string> entries)
+    {
+        const string limit = "一次最多导入两份 DAT。请直接选择 A7R V 4.00 和 A7CR 2.01 的原厂文件。";
+        if (entries.Count > 2) throw new InvalidDataException(limit);
+        if (entries.Count == 0 || entries.Any(string.IsNullOrWhiteSpace))
+            throw new InvalidDataException("没有收到本地文件路径。请先将 DAT 保存到电脑，再从文件资源管理器中选择。");
+
+        var paths = new List<string>(2);
+        foreach (string entry in entries)
+        {
+            if (!Directory.Exists(entry)) paths.Add(entry);
+            else
+            {
+                // Only inspect the supplied directory. Never search subfolders or guess between builds.
+                var matches = Directory.EnumerateFiles(entry, "*.dat", new EnumerationOptions
+                {
+                    MatchCasing = MatchCasing.CaseInsensitive, IgnoreInaccessible = false,
+                    AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.System | FileAttributes.Hidden
+                }).Take(3).ToArray();
+                if (matches.Length == 0)
+                    throw new InvalidDataException("拖入的文件夹中没有找到 DAT。请打开包含原厂 DAT 的文件夹，直接选择文件。");
+                paths.AddRange(matches);
+            }
+            if (paths.Count > 2) throw new InvalidDataException(limit);
+        }
+        return paths.ToArray();
+    }
+
     internal static async Task<Firmware> Identify(string file)
     {
         var info = new FileInfo(file);

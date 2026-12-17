@@ -17,12 +17,12 @@ public sealed partial class MainWindow
     private void HelpPage()
     {
         Header("使用帮助", "适用于 Sony A7R V（ILCE-7RM5）。仅供个人非商业研究。");
-        Other.Children.Add(Card(TitleText("准备官方固件"), Note("1. 完整解压便携包，打开 A7R5 Toolbox.exe。准备两份对应版本的官方文件。\n2. 在「生成固件」中选择或拖入文件。填写相机上实际显示的机身版本，一般保留自动递增即可。\n3. 选择电脑上的保存位置。确认后等待两份固件都通过校验，分别打开对应目录。"), DownloadLinks()));
+        Other.Children.Add(Card(TitleText("准备官方固件"), Note("1. 完整解压便携包，打开 A7R5 Toolbox.exe。准备两份对应版本的官方文件。\n2. 在「生成固件」中点击机型卡片选择文件，可多选或拖入 DAT 及所在文件夹。填写相机上实际显示的机身版本，一般保留自动递增即可。\n3. 选择电脑上的保存位置。确认后等待两份固件都通过校验，分别打开对应目录。"), DownloadLinks()));
         Other.Children.Add(Card(TitleText("两份成品怎么区分？"), Note("main 是功能包，按生成时所选的模块制作。rescue 是以 4.38 为基础的备用恢复包，没有 Auto。两个文件同名，建议保留生成目录和 pair.json 回执。正常使用时无需接着安装恢复包。"),
             Note("自动递增从机身已确认版本开始。例如当前 4.44，将生成 4.45 和 4.46。已生成但没安装的版本不占用后续版本号。4.99 预留。")));
         Other.Children.Add(Card(TitleText("工具会修改相机吗？"), Note("生成固件只处理本机文件。首次准备会与机身通信，驱动需另行配置。「首次安装」可完成原厂 4.00 的备份与首次准备，通过独立后台与机身通信。请保留原厂备份。只在你选择读卡器并确认后复制功能包，最后由相机菜单执行更新。黑屏时先看「恢复引导」。"),
             Note("自定义固件可能导致数据丢失或机身无法启动。备用包不能恢复原厂签名，也无法保证黑屏时还能进入升级。")));
-        Other.Children.Add(Card(TitleText("关于 A7R5 Toolbox"), Note("Windows 版 0.8.3   ·   R5 Core 0.4.1\n本项目与 Sony 无隶属关系。原创部分采用 PolyForm Noncommercial 1.0.0。REA 等第三方组件保留各自声明，详见随附的 LICENSE 与 THIRD_PARTY.md。")));
+        Other.Children.Add(Card(TitleText("关于 A7R5 Toolbox"), Note("Windows 版 0.8.4   ·   R5 Core 0.4.2\n本项目与 Sony 无隶属关系。原创部分采用 PolyForm Noncommercial 1.0.0。REA 等第三方组件保留各自声明，详见随附的 LICENSE 与 THIRD_PARTY.md。")));
     }
 
     private void VerifyPage()

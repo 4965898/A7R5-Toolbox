@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import struct
 import tempfile
+import time
 import uuid
 import zlib
 
@@ -156,6 +157,19 @@ def verify(path, role, version, clear=None, n=None, mask=None):
     )
 
 
+def publish_directory(stage, dest):
+    # Windows may briefly deny a directory rename while another process holds it.
+    for attempt in range(3):
+        require(not dest.exists(), "已有同名目录")
+        try:
+            stage.rename(dest)
+            return
+        except PermissionError as exc:
+            if getattr(exc, "winerror", None) not in (5, 32, 33) or attempt == 2:
+                raise
+            time.sleep((0.2, 0.8)[attempt])
+
+
 def make_pair(paths, output, plan, progress, prepublish=None):
     bundle = targets()
     progress("inputs")
@@ -213,8 +227,7 @@ def make_pair(paths, output, plan, progress, prepublish=None):
         progress("publish")
         if prepublish is not None:
             prepublish()
-        require(not dest.exists(), "已有同名目录")
-        stage.rename(dest)
+        publish_directory(stage, dest)
         return dest, manifest
     finally:
         if stage.exists():

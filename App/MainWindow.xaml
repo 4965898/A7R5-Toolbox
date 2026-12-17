@@ -72,7 +72,7 @@
  </Grid>
 </Button>
        </Grid>
-       <TextBlock Style="{StaticResource Note}" Text="支持拖入同名的 BODYDATA.DAT，自动识别机型。"/>
+       <TextBlock Style="{StaticResource Note}" Text="点击卡片可多选，也可拖入 DAT 或所在文件夹。同名文件自动识别。"/>
       </StackPanel></Border>
       <Border Style="{StaticResource Card}"><StackPanel Spacing="10">
        <Grid><StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center"><TextBlock Style="{StaticResource Section}" Text="确认机身与版本"/></StackPanel><HyperlinkButton Content="在哪里看版本？" Click="VersionHelp" HorizontalAlignment="Right" Padding="5,2"/></Grid>

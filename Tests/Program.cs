@@ -76,6 +76,23 @@ try
         catch (Exception ex) when (ex is InvalidDataException or IOException) { return true; }
     }
     StatusChecks.Run(Check);
+    var sourceA = Directory.CreateDirectory(Path.Combine(root,"原厂 R5")).FullName;
+    var sourceB = Directory.CreateDirectory(Path.Combine(root,"原厂 CR")).FullName;
+    var datA = Path.Combine(sourceA,"BODYDATA.DAT");
+    var datB = Path.Combine(sourceB,"BODYDATA.DAT");
+    File.WriteAllText(datA,"bad firmware");
+    File.WriteAllText(datB,"test only");
+    File.WriteAllText(Path.Combine(sourceA,"BODYDATA.DAT.part"),"not complete");
+    Check(Firmware.ResolveInputs([datA,datB]).SequenceEqual(new[]{datA,datB}),"同名 DAT 可从两个目录直接导入");
+    Check(Firmware.ResolveInputs([sourceB,sourceA]).SequenceEqual(new[]{datB,datA}),"两个文件夹按输入顺序提取同名 DAT，忽略未完成下载");
+    Check(Firmware.ResolveInputs([sourceA,datB]).SequenceEqual(new[]{datA,datB}),"混合拖入文件夹和文件");
+    Check(Reject(() => Firmware.ResolveInputs([root])),"不遍历子目录找固件");
+    Check(Reject(() => Firmware.ResolveInputs([])) && Reject(() => Firmware.ResolveInputs([""])),"空列表、无路径的拖放有明确反馈");
+    var renamed = Path.Combine(sourceA,"BODYDATA (1).dat");
+    File.WriteAllText(renamed,"bad firmware");
+    Check(Firmware.ResolveInputs([sourceA]).ToHashSet().SetEquals([datA,renamed]),"同目录两份 DAT 兼容下载自动改名");
+    Check(Reject(() => Firmware.ResolveInputs([sourceA,sourceB])) && Reject(() => Firmware.ResolveInputs([datA,datB,renamed])),"不从三个候选中猜测用户要选的固件");
+    Check(Reject(() => Firmware.Identify(datA).GetAwaiter().GetResult()),"拖入文件夹不跳过固件内容校验");
     var runtime = new InstallRuntime(Path.Combine(root,"runtime"));
     string invalidZip = Path.Combine(root,"bad.zip");
     File.WriteAllText(invalidZip,"bad");

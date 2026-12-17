@@ -104,10 +104,10 @@ public sealed partial class MainWindow
         }
         catch (OperationCanceledException)
         {
-            await OpenPage(0);
+            await Visit(FirstInstallPreference.BuilderTab);
             Tell("已取消生成", "本批次未交付，已保留之前的文件和记录。");
         }
-        catch { await OpenPage(0); throw; }
+        catch { await Visit(FirstInstallPreference.BuilderTab); throw; }
         finally
         {
             cancelFile = null;
@@ -136,7 +136,7 @@ public sealed partial class MainWindow
                     ActionButton("查看校验信息", async () => { await Dialog("校验信息", Details(item)); }))));
         }
         Other.Children.Add(Card(TitleText("保存位置"), Note(dir), Row(
-            ActionButton("查看本次文件", () => OpenFolder(dir)), ActionButton("返回生成页", () => OpenPage(0)))));
+            ActionButton("查看本次文件", () => OpenFolder(dir)), ActionButton("返回生成页", () => Visit(FirstInstallPreference.BuilderTab)))));
     }
     private static StackPanel Details(JsonElement item)
     {
