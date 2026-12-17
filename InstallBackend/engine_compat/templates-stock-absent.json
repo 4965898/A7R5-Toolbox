@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "description": "A7R5 v1.0 stock-absent compatibility templates (offline built)",
+  "run_marker": "d9a7216bc84f305e92a16bd4c7e038f5",
+  "files": {
+    "capture-stock-absent.so": {
+      "sha256": "b51dd248f7529be22f1664b9d7a9b29fec30766a2bf0d9dabdcf1ce1dc00c468",
+      "bytes": 15824,
+      "fields": {
+        "run": 19
+      },
+      "configuration_matches_compilation": true
+    },
+    "capture-cleanup-stock-absent.so": {
+      "sha256": "6a8d07281725c368f3231025b8699baf5a26a6770d4adf450d335474f04e6aca",
+      "bytes": 19400,
+      "fields": {
+        "run": 27
+      },
+      "configuration_matches_compilation": true
+    },
+    "trust-stock-absent.so": {
+      "sha256": "be5ad218d82b4dc0b38294c0fd1e1aba9185e46a798380c43f05f4a221aacd8b",
+      "bytes": 292008,
+      "fields": {
+        "run": 21
+      },
+      "configuration_matches_compilation": true
+    },
+    "trust-profile-template.so": {
+      "sha256": "7d0c868cec3ea47c633c3d07e373d9b491dd421af214f72b09ea97e0f10ec087",
+      "bytes": 293024,
+      "fields": {
+        "run": 21
+      },
+      "configuration_matches_compilation": true,
+      "profile_slots": {
+        "hashes": {
+          "original": {
+            "offsets": [
+              268320
+            ],
+            "bytes": 64
+          },
+          "candidate": {
+            "offsets": [
+              268385,
+              288357
+            ],
+            "bytes": 64
+          },
+          "before": {
+            "offsets": [
+              268450
+            ],
+            "bytes": 64
+          },
+          "after": {
+            "offsets": [
+              268515
+            ],
+            "bytes": 64
+          }
+        },
+        "arrays": {
+          "offsets": {
+            "offset": 1520,
+            "bytes": 2064
+          },
+          "checksums": {
+            "offset": 3584,
+            "bytes": 258
+          },
+          "before": {
+            "offset": 3871,
+            "bytes": 132096
+          },
+          "after": {
+            "offset": 135967,
+            "bytes": 132096
+          }
+        }
+      }
+    }
+  }
+}

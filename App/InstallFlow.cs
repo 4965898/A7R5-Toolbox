@@ -7,6 +7,7 @@ internal sealed class InstallFlow
 {
     public string Tasks { get; }
     public InstallRuntime Runtime { get; }
+    public InstallJob? LastInstall { get; private set; }
     private readonly string adapter;
 
     public InstallFlow(string dataRoot, string adapterPath)
@@ -94,6 +95,8 @@ internal sealed class InstallFlow
             await Task.Delay(350);
         }
         await process.WaitForExitAsync();
-        return Summary(job) ?? throw new IOException("后台退出但没有最终回执。请保留任务，勿重复安装。");
+        var result = Summary(job) ?? throw new IOException("后台退出但没有最终回执。请保留任务，勿重复安装。");
+        if (action == "install") LastInstall = InstallJob.Load(job);
+        return result;
     }
 }

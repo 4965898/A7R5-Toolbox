@@ -154,8 +154,11 @@ public sealed partial class MainWindow
             content.Children.Add(Card(Panel(LabelRow("\uE8B7", "安装组件"), nativeStatus), nativeText, nativeActions, stage,
                 Note("组件独立在后台运行。所有操作和结果保留在当前窗口。采用大葱 v1.0 引擎，保留 GPL 及原组件声明。")));
 
-            var installText = Note("机身需能正常开机，当前为原厂 4.00。请充满电，选择 USB 海量存储模式后直连电脑。");
-            var live = Tag(flow.Blocked(active) ? "上次结果不明" : "待检查");
+            var installText = Note("仅适用于能正常开机的原厂 4.00 机身。请充满电，选择 USB 海量存储模式后直连电脑。");
+            var pending = flow.Records().FirstOrDefault(job => job.Affects(active));
+            var live = Tag(pending == null ? "待检查" : "上次结果待核实");
+            if (pending != null)
+                installText.Text = pending.Feedback != null ? pending.Message : "请先查看下方的安装任务，核实上次结果。";
             var proceed = Stack();
             install = ActionButton("备份并完成首次准备", async () =>
             {
@@ -173,10 +176,10 @@ public sealed partial class MainWindow
                 ((TextBlock)live.Child).Text = "进行中";
                 try
                 {
-                    var result = await flow.Run("install", s => installText.Text = s, approved:true, camera:active);
-                    bool complete = result.GetProperty("task_complete").GetBoolean() && result.TextOf("state") == "prepared";
+                    await flow.Run("install", s => installText.Text = s, approved:true, camera:active);
+                    bool complete = flow.LastInstall?.IsPrepared == true;
                     ((TextBlock)live.Child).Text = complete ? "准备完成" : "未完成";
-                    installText.Text = result.TextOf("message");
+                    installText.Text = flow.LastInstall?.Message ?? "无法核实本次任务。请保留连接和任务目录，勿重复安装。";
                     if (complete)
                         proceed.Children.Add(ActionButton("继续准备存储卡", async () =>
                         {
@@ -210,7 +213,7 @@ public sealed partial class MainWindow
                     var result = await flow.Run("probe", s => installText.Text = s, camera:active);
                     connected = result.TextOf("state") == "ready";
                     ((TextBlock)live.Child).Text = connected ? "连接就绪" : "尚未就绪";
-                    installText.Text = result.TextOf("message");
+                    installText.Text = connected ? "USB 接口检查通过。备份时还需核对机身文件。" : result.TextOf("message");
                     install.IsEnabled = connected && !flow.Blocked(active);
                 }
                 catch { ((TextBlock)live.Child).Text = "检查失败"; installText.Text = "请确认 USB 模式、数据线和 WinUSB 驱动。"; throw; }
@@ -223,7 +226,7 @@ public sealed partial class MainWindow
                         Note("在 Zadig 中核对选中项确实是相机，勿选键盘、鼠标、读卡器或其他 USB 设备。完成后回到本页重新检查。"),
                         new HyperlinkButton {Content="Zadig 官方下载与说明 ↗", NavigateUri=new Uri("https://zadig.akeo.ie/")}));
                 })),
-                Note("若提示 WinUSB 未就绪，请在驱动工具中只为这台相机的对应接口安装 WinUSB。工具箱不会更改其他设备驱动。"),
+                Note("USB 检查只确认连接。若备份读取预加载配置出现 0x10000006，主机会只记为原因未知，随后只尝试要求机内真实 open()==ENOENT 的缺失专用备份模板；本地副本保存成功后才记录配置状态，清理、任务完成和连接恢复分别记录，其他结果仍停止。若更新器整分区前像与内置参考值不同，会先在主机端核对关键文件、符号和校验清单，再从这台相机自己的备份生成目标；该逐设备路径目前仅覆盖缺失预加载的正常非强制安装。这些路径尚未实机验收，失败时请保留现场，到下方查看步骤，勿重复安装。"),
                 ActionButton("查看本机安装任务", async () =>
                 {
                     if (!Directory.Exists(flow.Tasks)) { await Dialog("还没有安装任务","首次检查或安装后会在本机保存结果。"); return; }

@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (c) 2026 A7R5 Toolbox contributors
 """Headless adapter for the independently obtained DaCong A7R5 v1.0 engine.
-The engine's original backup/write/readback transactions remain unchanged.
+The verified upstream archive stays byte-identical; this process overlays the
+reviewed confirmed-absent path for the upstream preload dependency.
 No GUI, automatic retry, forced installation, SSH service or arbitrary command API.
 """
 import contextlib
 import hashlib
 import importlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -83,11 +85,22 @@ def bind_usb_locations(host):
 class Native:
     def __init__(self, directory):
         engine = Path(directory).resolve(strict=True)
+        compat = Path(__file__).resolve().with_name("engine_compat")
         sys.path[:0] = [str(engine), str(engine / "site"), str(engine / "vendor/pmca_source")]
         self.boot = importlib.import_module("bootstrap")
         self.common = importlib.import_module("common")
         self.host = importlib.import_module("host")
         bind_usb_locations(self.host)
+        # The extracted v1.0 tree stays byte-identical to the verified archive.
+        # Only this process overlays the reviewed stock-absent payload path.
+        spec = importlib.util.spec_from_file_location(
+            "a7r5_preload_templates", compat / "preload_templates.py")
+        if spec is None or spec.loader is None:
+            raise ImportError("缺少首次安装兼容组件")
+        templates = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(templates)
+        templates.install(self.common)
+        sys.path.insert(0, str(compat))
 
     def info(self):
         return self.boot.selfcheck()
@@ -96,6 +109,14 @@ class Native:
         return self.boot.probe()
 
     def execute(self, request, job):
+        if request["kind"] == "backup":
+            # -I excludes the script directory. Load only our adjacent, reviewed adapter.
+            spec = importlib.util.spec_from_file_location(
+                "a7r5_backup_cleanup", Path(__file__).with_name("backup_cleanup.py"))
+            cleanup = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(cleanup)
+            cleanup.bind(importlib.import_module("capture_operation").Operation,
+                         importlib.import_module("transport").FileResultError)
         return self.boot.execute("device", request, job)
 
     def identity(self):
@@ -149,14 +170,33 @@ def execute(request, folder, native, events, trace=None):
     events.emit("backup", "正在备份本机更新器，请保持供电和 USB 连接…")
     trace.update(stage="backup", device_IO=True)
     backup = native.execute(dict(kind="backup", run_id=uuid.uuid4().hex), backup_dir)
-    trace.update(last=backup, last_kind="backup")
+    if not isinstance(backup, dict):
+        raise ValueError("无法识别备份回执。请保留连接和任务，未进入更新器写入。")
+    trace["last"] = backup
     if not completed(backup) or backup.get("backup_complete") is not True:
-        not_started = (backup.get("device_IO") is False and backup.get("task_complete") is False
-                       and backup.get("can_replug") is True and not (backup_dir / "ATTEMPT_LOCK").exists())
+        not_started = (backup.get("kind") == "backup" and backup.get("device_IO") is False
+                       and backup.get("task_complete") is False and backup.get("can_replug") is True
+                       and backup.get("backup_complete") is not True and backup.get("report") is None
+                       and not any((backup_dir / name).exists()
+                                   for name in ("ATTEMPT_LOCK", "session", "session-result.json")))
+        # Keep the engine's explicit pre-service exit distinct from an interrupted session.
+        failure_report = backup.get("report")
+        before_service = (backup.get("recovery_kind") == "pre_service_failure"
+                          and backup.get("can_replug") is True and backup.get("device_IO") is True
+                          and isinstance(failure_report, dict) and failure_report.get("service_start_requested") is False)
+        rejected_absent = (isinstance(failure_report, dict)
+                           and failure_report.get("preload_host_state") == "unreadable"
+                           and failure_report.get("capture_native_exit_code") == 42
+                           and type(failure_report.get("fixed_writes_attempted")) is int
+                           and failure_report["fixed_writes_attempted"] > 0
+                           and backup.get("USB_recovered") is not True and backup.get("can_replug") is not True)
+        message = ("备份未完成，未进入更新器分区写入。机身已执行临时操作，连接恢复尚未确认。"
+                   "请保留供电、连接和任务记录，勿重复安装。") if rejected_absent else (
+                   ("备份尚未开始。" if not_started else "备份未完成，未进入写入。")
+                   + (backup.get("error") or "请核对任务记录。"))
         return dict(state="not-started" if not_started else "incomplete", stage="backup",
-                    task_complete=False, device_IO=not not_started, can_replug=backup.get("can_replug") is True,
-                    message=("备份尚未开始。" if not_started else "备份未完成，未进入写入。")
-                    + (backup.get("error") or "请核对任务记录。"))
+                    task_complete=False, device_IO=not not_started, can_replug=not_started or before_service,
+                    message=message)
     trace["stage"] = "backup-check"
     trace["safe_stop"] = stable(backup)
     path = backup_dir / "session/partition1.logical.bin"
@@ -174,12 +214,14 @@ def execute(request, folder, native, events, trace=None):
         return dict(state="prepared", task_complete=True, already_prepared=True, can_replug=True,
                     device_IO=True, USB_recovered=backup.get("USB_recovered", False), screen_confirmation_pending=True,
                     message="本机更新器已是对应版本，无需重复写入。请确认菜单已恢复。")
-    if backup.get("trust_state") != "original" or digest != native.common.SOURCE_SHA:
-        raise ValueError("本机更新器与原厂 4.00 前像不匹配，未进入写入。")
+    if backup.get("trust_state") != "original":
+        raise ValueError("本机更新器前像未通过原厂/逐设备结构校验，未进入写入。")
     trace["stage"] = "manifest"
+    if backup.get("preload_name") == "stock-absent" and backup.get("preload_state") != "absent":
+        raise ValueError("备份回执的缺失预加载状态不一致，未进入写入。")
     manifest = dict(kind="backup", task_complete=True, device_IO=True, simulation=False,
                     backup_sha256=digest, backup_file=str(path.resolve()), preload_name=backup["preload_name"], baseline=backup.get("baseline"),
-                    run_id=backup.get("run_id"), backup_task=str(backup_dir.resolve()))
+                    preload_state=backup.get("preload_state", "content"), run_id=backup.get("run_id"), backup_task=str(backup_dir.resolve()))
     manifest_path = backup_dir / "backup-manifest.json"
     write_json(manifest_path, manifest)
     trace["stage"] = "continuity"
@@ -191,8 +233,10 @@ def execute(request, folder, native, events, trace=None):
     trace.update(stage="update", safe_stop=False)
     updated = native.execute(dict(kind="update", run_id=uuid.uuid4().hex,
                                  force_install=False, backup_manifest=str(manifest_path.resolve())), update_dir)
-    trace.update(last=updated, last_kind="update")
-    if not completed(updated) or updated.get("report", {}).get("complete_partition_readback_verified") is not True:
+    if not isinstance(updated, dict):
+        raise ValueError("无法识别写入回执。请保留连接和任务，勿重复安装。")
+    report = updated.get("report")
+    if not completed(updated) or not isinstance(report, dict) or report.get("complete_partition_readback_verified") is not True:
         return dict(state="incomplete", stage="update", task_complete=False, device_IO=True,
                     write_result_unknown=True, can_replug=False,
                     message=updated.get("error") or "写入或完整读回尚未核实。请保留连接与任务。")
@@ -234,11 +278,11 @@ def main(argv=None, factory=Native):
             result = execute(request, folder, factory(request["engine"]), events, trace)
     except Exception as error:
         last = trace.get("last", {})
-        unknown_write = trace.get("stage") == "update" and trace.get("last_kind") != "update"
+        unknown_write = trace.get("stage") == "update"
         result = dict(state="stopped-before-write" if trace.get("safe_stop") else "incomplete", task_complete=False,
                       stage=trace.get("stage", "preflight"), write_result_unknown=unknown_write,
                       USB_recovered=stable(last) if not unknown_write else False,
-                      can_replug=False if unknown_write else last.get("can_replug", False),
+                      can_replug=not unknown_write and last.get("can_replug") is True,
                       message=str(error), device_IO=trace.get("device_IO", False))
     write_json(folder / "summary.json", result)
     events.emit("finished", result["message"])
@@ -247,5 +291,3 @@ def main(argv=None, factory=Native):
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-

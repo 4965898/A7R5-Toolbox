@@ -76,6 +76,8 @@ try
         catch (Exception ex) when (ex is InvalidDataException or IOException) { return true; }
     }
     StatusChecks.Run(Check);
+    BackupFailureChecks.Run(Check);
+    BackupIntegrityChecks.Run(Check);
     var sourceA = Directory.CreateDirectory(Path.Combine(root,"原厂 R5")).FullName;
     var sourceB = Directory.CreateDirectory(Path.Combine(root,"原厂 CR")).FullName;
     var datA = Path.Combine(sourceA,"BODYDATA.DAT");
@@ -161,12 +163,49 @@ try
     Check(!flow.Interrupted,"0.8.0 明确未开始备份的原始回执可消除误锁");
     Directory.CreateDirectory(Path.Combine(native,"ATTEMPT_LOCK"));
     Check(flow.Interrupted,"有尝试痕迹且材料矛盾时仍暂停");
+    File.WriteAllText(final,"""{"state":"not-started","stage":"backup","device_IO":false,"task_complete":false,"can_replug":true}""");
+    Check(flow.Interrupted, "摘要称未启动但备份有尝试记录时仍暂停");
+    File.WriteAllText(final,"""{"stage":"preflight","device_IO":false,"task_complete":false}""");
+    Check(flow.Interrupted, "预检失败摘要不能掩盖真实备份痕迹");
+    Directory.Delete(Path.Combine(folder,"STARTED"));
+    Check(flow.Interrupted, "启动标记丢失不会清除已发生的备份");
+    Directory.CreateDirectory(Path.Combine(folder,"STARTED"));
+    const string fileError = "FileResultError: 读取文件失败：元数据查询失败，不能据此判断文件不存在（0x10000006）；路径：/etc/ld.so.preload";
+    InstallJob FailedBackup(string upload, string cleanup, int? count, bool saved=false, string failure=fileError)
+    {
+        File.WriteAllText(final, System.Text.Json.JsonSerializer.Serialize(new {
+            stage="backup", state="incomplete", device_IO=true, task_complete=false, can_replug=false,
+            message="备份未完成，未进入写入。" + failure }));
+        File.WriteAllText(nativeResult, System.Text.Json.JsonSerializer.Serialize(new {
+            kind="backup", device_IO=true, task_complete=false, can_replug=false, backup_complete=saved,
+            report=new { failure, upload_stage=upload, capture_cleanup_state=cleanup,
+                fixed_writes_attempted=count, backup_persisted=saved, failure_traceback="不应展示的路径" }}));
+        return flow.Records().Single();
+    }
+    var early = FailedBackup("not_started","not_started",0);
+    Check(early.Unresolved && !early.HasBackup && early.Message.Contains("备份前检查") && early.Feedback != null
+        && !early.Message.Contains("不应展示") && flow.Interrupted,"预加载读取失败时区分备份前检查，不把失败回执当成备份");
+    Check(FailedBackup("complete","not_started",2).Message.Contains("备份后复核"),"同一读取错误可发生在备份复核");
+    var cleanupFailed = FailedBackup("complete","failed",4,true);
+    Check(cleanupFailed.Unresolved && !cleanupFailed.HasBackup && cleanupFailed.Message.Contains("备份清理"),
+        "清理失败时保留现场，已有副本不等于完整任务");
+    Check(FailedBackup("not_started","not_started",null).Message.StartsWith("备份流程") && flow.Interrupted,
+        "计数缺失时不推断备份前停止");
+    Check(FailedBackup("not_started","not_started",0,false,fileError.Replace("ld.so.preload","other"))
+        .Message.EndsWith("/etc/other"), "同码其他文件保留原诊断");
     File.WriteAllText(final,"""{"stage":"recovery","state":"connection-uncertain","task_complete":false,"device_IO":true}""");
     Check(Reject(()=>flow.RequireClear("一号")) && flow.Blocked("二号"),"未关联机身的异常不能被日常卡刷跳过");
     flow.Records().Single().Associate("一号");
     Check(flow.Blocked("一号") && !flow.Blocked("二号") && flow.Interrupted,"关联后只暂停受影响机身");
     File.WriteAllText(final,"""{"stage":"continuity","state":"stopped-before-write","device_IO":true,"task_complete":false,"can_replug":true,"USB_recovered":true}""");
+    Check(flow.Blocked("一号"),"写入前停止与原始备份失败回执相矛盾时仍暂停");
+    File.WriteAllText(nativeResult,"""{"kind":"backup","device_IO":true,"simulation":false,"task_complete":true,"can_replug":true,"backup_complete":true,"USB_recovered":true}""");
     Check(!flow.Blocked("一号"),"已安全退出的写入前中止不锁死");
+    File.WriteAllText(final,"""{"stage":"continuity","task_complete":false,"device_IO":true}""");
+    Check(!flow.Blocked("一号"),"旧版无退出字段时保留已核实的原始安全退出结果");
+    File.WriteAllText(final,"""{"stage":"continuity","task_complete":false,"device_IO":true,"USB_recovered":false}""");
+    Check(flow.Blocked("一号"),"明确未恢复普通 USB 时不套用旧版退出规则");
+    File.WriteAllText(final,"""{"stage":"continuity","state":"stopped-before-write","device_IO":true,"task_complete":false,"can_replug":true,"USB_recovered":true}""");
     Directory.CreateDirectory(Path.Combine(folder,"update"));
     Check(flow.Blocked("一号"),"写入目录与写入前停止回执矛盾时保护现场");
     File.WriteAllText(final,"""{"state":"incomplete","stage":"update","task_complete":false,"device_IO":false,"write_result_unknown":true}""");

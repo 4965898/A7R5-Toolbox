@@ -14,7 +14,7 @@
     <ApplicationIcon>Assets/A7R5.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.8.4</Version>
+    <Version>0.8.5</Version>
     <RootNamespace>A7R5Toolbox</RootNamespace>
     <Product>A7R5 Toolbox</Product>
     <AssemblyTitle>A7R5 Toolbox</AssemblyTitle>
@@ -26,7 +26,7 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4948" />
     <EmbeddedResource Include="Assets/filters.json" LogicalName="Filters.json" />
-    <Content Include="../InstallBackend/*" Link="InstallBackend/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../InstallBackend/**/*" Exclude="../InstallBackend/**/__pycache__/**;../InstallBackend/**/*.pyc" Link="InstallBackend/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Update="Assets/A7R5.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The helper uses the same self-contained win-x64 runtime, in a separate process. -->

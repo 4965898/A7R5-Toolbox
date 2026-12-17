@@ -22,3 +22,4 @@ __pycache__/
 *.bin
 *.pem
 !core/r5core/data/research-public.pem
+!InstallBackend/engine_compat/zlib1.dll

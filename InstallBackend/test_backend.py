@@ -146,9 +146,35 @@ class BackendTests(unittest.TestCase):
 
     def test_preimage_mismatch(self):
         f = Fake()
-        f.common.SOURCE_SHA = "different"
+        original = f.execute
+
+        def execute(request, job):
+            value = original(request, job)
+            if request["kind"] == "backup":
+                value["trust_state"] = "unsupported"
+            return value
+
+        f.execute = execute
         with self.assertRaises(ValueError): self.run_case(f)
         self.assertNotIn("update", f.calls)
+
+    def test_perdevice_original_trust_state_is_not_compared_with_fixed_hash(self):
+        f = Fake()
+        f.common.SOURCE_SHA = "fixed-preimage-hash-not-this-device"
+        f.common.TARGET_SHA = "fixed-target-hash"
+        original = f.execute
+
+        def execute(request, job):
+            value = original(request, job)
+            if request["kind"] == "backup":
+                value["backup_sha256"] = hashlib.sha256(f.raw).hexdigest()
+                value["trust_state"] = "original"
+            return value
+
+        f.execute = execute
+        outcome = self.run_case(f)
+        self.assertEqual(outcome["state"], "prepared")
+        self.assertEqual(f.calls, ["probe", "backup", "update"])
 
     def test_confirmation(self):
         f = Fake()
@@ -218,6 +244,125 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(result["state"],"not-started")
         self.assertFalse(result["device_IO"])
 
+    def test_failed_first_read_does_not_start_update_or_report_usb_restored(self):
+        class FirstRead(Fake):
+            def execute(self, request, job):
+                self.calls.append(request["kind"])
+                return dict(kind="backup", device_IO=True, task_complete=False, can_replug=False,
+                            error="0x10000006", report=dict(fixed_writes_attempted=0, partition_writes=0,
+                                service_start_requested=True, service_stop_attempts=0, recovery_required=True))
+        fake = FirstRead()
+        result = self.run_case(fake)
+        self.assertEqual(fake.calls, ["probe", "backup"])
+        self.assertEqual(result["state"], "incomplete")
+        self.assertFalse(result["can_replug"])
+        self.assertFalse(result.get("USB_recovered"))
+
+    def test_engine_pre_service_response_is_not_an_exit_after_service_started(self):
+        for requested in (False, True, None):
+            with self.subTest(requested=requested):
+                class Stopped(Fake):
+                    def execute(self, request, job):
+                        return dict(kind="backup", device_IO=True, task_complete=False, can_replug=True,
+                                    recovery_kind="pre_service_failure", report=dict(service_start_requested=requested))
+                result = self.run_case(Stopped())
+                self.assertEqual(result["can_replug"], requested is False)
+                self.assertFalse(result["task_complete"])
+
+    def test_rejected_absent_capture_message_separates_cleanup_and_usb_recovery(self):
+        class RejectedAbsent(Fake):
+            def execute(self, request, job):
+                self.calls.append(request["kind"])
+                if request["kind"] == "update": raise RuntimeError("update must not start")
+                return dict(kind="backup", device_IO=True, task_complete=False, can_replug=False,
+                            USB_recovered=False, error="RuntimeError: 机内未确认预加载配置为原厂缺失",
+                            report=dict(preload_host_state="unreadable", capture_native_exit_code=42,
+                                        fixed_writes_attempted=2, trigger_attempts=1, partition_writes=0,
+                                        capture_verified=False, backup_persisted=False))
+        fake = RejectedAbsent()
+        result = self.run_case(fake)
+        self.assertEqual(fake.calls, ["probe", "backup"])
+        self.assertEqual(result["state"], "incomplete")
+        self.assertFalse(result["task_complete"])
+        self.assertFalse(result["can_replug"])
+        self.assertNotIn("USB_recovered", result)
+        self.assertEqual(result["message"],
+                         "备份未完成，未进入更新器分区写入。机身已执行临时操作，连接恢复尚未确认。"
+                         "请保留供电、连接和任务记录，勿重复安装。")
+
+    def test_isolated_native_adapter_loads_cleanup_without_usb(self):
+        import subprocess
+        import sys
+        program = """
+import runpy, sys, types
+ns = runpy.run_path(sys.argv[1])
+class FileResultError(ValueError):
+    action, path, result = "read", "/etc/ld.so.preload", 0x10000006
+error = FileResultError()
+class Operation:
+    may_have_written, safe_to_stop = False, False
+    def __call__(self, driver, output, log, report):
+        raise error
+sys.modules["capture_operation"] = types.SimpleNamespace(Operation=Operation)
+sys.modules["transport"] = types.SimpleNamespace(FileResultError=FileResultError)
+def execute(action, request, job):
+    if request["kind"] == "update":
+        return {"unchanged": True}
+    report = dict(upload_stage="not_started", fixed_writes_attempted=0,
+                  trigger_attempts=0, partition_writes=0, camera_file_write_commands_sent=False,
+                  preload_written=False, debug_commands_sent=False, loader_upload_attempted=False,
+                  upload_complete=False, loader_execution_observed=False)
+    operation = Operation()
+    try:
+        operation(None, None, None, report)
+    except FileResultError as caught:
+        assert caught is error
+    return {"cleanup": operation.safe_to_stop, "marker": report.get("backup_pre_upload_cleanup")}
+native = ns["Native"].__new__(ns["Native"])
+native.boot = types.SimpleNamespace(execute=execute)
+assert native.execute({"kind":"update"}, None) == {"unchanged":True}
+assert native.execute({"kind":"backup"}, None) == {"cleanup":True,"marker":True}
+"""
+        with TemporaryDirectory() as unrelated:
+            result = subprocess.run(
+                [sys.executable, "-I", "-B", "-c", program, str(Path(backend.__file__).resolve())],
+                cwd=unrelated, capture_output=True, text=True, timeout=15,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_session_evidence_conflicts_with_not_started(self):
+        for marker in ("session", "session-result.json", "ATTEMPT_LOCK", "report"):
+            with self.subTest(marker=marker):
+                class Conflict(Fake):
+                    def execute(self, request, job):
+                        if marker != "report":
+                            (job / marker).touch()
+                        return dict(kind="backup", task_complete=False, can_replug=True,
+                                    device_IO=False, report={} if marker == "report" else None)
+                result = self.run_case(Conflict())
+                self.assertEqual(result["state"], "incomplete")
+                self.assertFalse(result["can_replug"])
+
+    def test_malformed_write_receipt_does_not_inherit_backup_status(self):
+        for malformed in (None, [], {"report": None}, {"report": []}):
+            with self.subTest(value=malformed), TemporaryDirectory() as d:
+                class Malformed(Fake):
+                    def execute(self, request, job):
+                        good = super().execute(request, job)
+                        if request["kind"] == "backup":
+                            return good
+                        return dict(good, **malformed) if isinstance(malformed, dict) else malformed
+                p = Path(d)
+                (p/"request.json").write_text(json.dumps(dict(schema=1, action="install", approved=True,
+                                                               current="4.00", engine="fixture")))
+                fake = Malformed()
+                self.assertEqual(backend.main(["--job", d], lambda _: fake), 1)
+                result = json.loads((p/"summary.json").read_text())
+                self.assertTrue(result["write_result_unknown"])
+                self.assertFalse(result["can_replug"])
+                self.assertFalse(result.get("USB_recovered"))
+                self.assertEqual(fake.calls.count("update"), 1)
+
     def test_orphan_install_not_reentered(self):
         with TemporaryDirectory() as d:
             base=Path(d)/"InstallTasks"
@@ -231,7 +376,46 @@ class BackendTests(unittest.TestCase):
             self.assertEqual(backend.main(["--job",str(job)],lambda _:f),1)
             self.assertEqual(f.calls,[])
 
+    def test_confirmed_absent_preload_is_written_to_manifest(self):
+        with TemporaryDirectory() as d:
+            p = Path(d)
+            fake = Fake()
+            original = fake.execute
+
+            def execute(request, job):
+                value = original(request, job)
+                if request["kind"] == "backup":
+                    value.update(preload_name="stock-absent", preload_state="absent")
+                return value
+
+            fake.execute = execute
+            outcome = backend.execute(dict(action="install", approved=True, current="4.00"),
+                                      p, fake, backend.Events(p / "events.jsonl"))
+            self.assertEqual(outcome["state"], "prepared")
+            manifest = json.loads((p / "backup/backup-manifest.json").read_text())
+            self.assertEqual(manifest["preload_name"], "stock-absent")
+            self.assertEqual(manifest["preload_state"], "absent")
+            self.assertEqual(fake.calls, ["probe", "backup", "update"])
+
+    def test_absent_name_without_confirmed_state_stops_before_update(self):
+        with TemporaryDirectory() as d:
+            p = Path(d)
+            fake = Fake()
+            original = fake.execute
+
+            def execute(request, job):
+                value = original(request, job)
+                if request["kind"] == "backup":
+                    value.update(preload_name="stock-absent")
+                    value.pop("preload_state", None)
+                return value
+
+            fake.execute = execute
+            with self.assertRaisesRegex(ValueError, "缺失预加载状态"):
+                backend.execute(dict(action="install", approved=True, current="4.00"),
+                                p, fake, backend.Events(p / "events.jsonl"))
+            self.assertEqual(fake.calls, ["probe", "backup"])
+
 
 if __name__ == "__main__":
     unittest.main()
-
