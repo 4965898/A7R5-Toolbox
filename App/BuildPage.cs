@@ -120,7 +120,7 @@ public sealed partial class MainWindow
         UseBuilder(false);
         Header("两份固件均已校验通过", "电脑上的文件已核对。机身能否安装取决于更新环境，当前版本未变。");
         string dir = pair.TextOf("directory");
-        Other.Children.Add(Card(TitleText("下一步   ·   安装引导"),
+        Other.Children.Add(Card(TitleText("下一步   ·   首次安装"),
             Note("原厂机可检查设备和已有任务。已确认兼容的机身可准备存储卡。"),
             ActionButton("查看本次安装步骤", () => ShowInstall(pair.TextOf("batch")), true)));
         foreach (var item in pair.GetProperty("artifacts").EnumerateArray())

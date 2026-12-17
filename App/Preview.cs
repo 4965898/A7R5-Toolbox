@@ -27,14 +27,14 @@ public sealed partial class MainWindow
                 await FullPreview(a, b,
                     Environment.GetEnvironmentVariable("R5_PREVIEW_ONLY") == "1");
             }
-            Nav.SelectedIndex = 1;
+            Nav.SelectedIndex = FirstInstallPreference.FiltersTab;
             await Task.Delay(900);
             await SavePage("filters");
             previewFilter!("哈苏", true);
             await Task.Delay(550);
             await SavePage("filter-list");
             previewFilter("", false);
-            Nav.SelectedIndex = 2;
+            Nav.SelectedIndex = FirstInstallPreference.InstallTab;
             await Task.Delay(700);
             for (int n = 0; busy && n < 180; n++) await Task.Delay(250);
             if (busy) throw new TimeoutException("Local runtime preparation timeout");

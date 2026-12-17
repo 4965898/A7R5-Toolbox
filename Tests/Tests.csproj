@@ -6,6 +6,7 @@
   <ImplicitUsings>enable</ImplicitUsings>
 </PropertyGroup>
 <ItemGroup>
+  <Compile Include="../App/FirstInstallPreference.cs" Link="FirstInstallPreference.cs"/>
   <Compile Include="../Setup/StudioReceipt.cs" Link="StudioReceipt.cs"/>
   <Compile Include="../Setup/WindowsStatus.cs" Link="WindowsStatus.cs"/>
   <Compile Include="../App/SetupClient.cs" Link="SetupClient.cs"/>

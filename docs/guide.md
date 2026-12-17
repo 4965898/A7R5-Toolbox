@@ -4,6 +4,8 @@
 
 仅供个人非商业研究。软件只在电脑上处理文件。请勿把官方原件、功能包和备用包混放在同一目录。仅需编排配方时可直接打开「滤镜库」。
 
+首次打开只询问一次是否已完成分区 1（更新器）的首次准备。已完成进入「生成固件」，未完成或不确定进入第一个标签「首次安装」。以后启动直接进入「生成固件」。回答保存在本机，可在「首次安装」页更正，实际机身状态仍以连接检查和任务结果为准。
+
 ## 生成与检查
 
 1. 从 [GitHub Releases](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.3) 下载预览包 `A7R5-Toolbox-0.8.3-Windows-x64-Portable.zip`，核对 `SHA256SUMS.txt` 后完整解压。使用 Windows 10 2004 或更高版本的 x64 系统。双击 **A7R5 Toolbox.exe**，保留旁边的 `app` 文件夹。便携版无需单独安装 Python 或 .NET SDK，程序未做 Authenticode 签名。
@@ -25,7 +27,7 @@
 此版本将首次准备接入工具箱的 [WinUI 3 页面](install.png)。安装引擎在独立后台运行，不启动大葱的桌面程序。机身需要能正常开机，版本为原厂 4.00。这条完整流程尚未在我们的机身上验收。
 
 1. **生成自己的两份包。** 使用两份对应官方固件，登记机身当前版本。全开功能对应 4.44 的内容基线，显示版本由本次计划决定。恢复包另存。
-2. **获取运行组件。** 离线便携版随附[大葱 v1.0 原包](https://github.com/DaCongJiang/dacong-a7r5/releases/tag/v1.0)。打开「安装引导」后，等待本地组件准备完成。已有组件可直接复用。工具箱只解出后台引擎、解释器及原许可，不加载桌面界面。组件检查不会访问机身。
+2. **获取运行组件。** 离线便携版随附[大葱 v1.0 原包](https://github.com/DaCongJiang/dacong-a7r5/releases/tag/v1.0)。打开「首次安装」后，等待本地组件准备完成。已有组件可直接复用。工具箱只解出后台引擎、解释器及原许可，不加载桌面界面。组件检查不会访问机身。
 3. **准备连接。** 满电电池，机身正常开机，USB 设为海量存储模式，直连电脑。只有一台相机接入。点「检查相机连接」。驱动未就绪时看本页「驱动帮助」，通过 [Zadig 官方工具](https://zadig.akeo.ie/)为相机的对应接口绑定 WinUSB。此驱动步骤仍需用户在系统工具中完成。
 4. **确认首次准备。** 点「备份并完成首次准备」，阅读改动与中断影响，确认当前是自己的原厂 4.00 机身。Windows 请求管理员权限。后台先备份约 24 MB 的更新器，核对前像，生成本次备份清单，再连续执行更新器修改与完整读回。请保持供电和连接。
 5. **根据实际结果继续。** 只有返回准备完成，且机身恢复正常菜单后，点「继续准备存储卡」。单凭进程退出、MSC 恢复或灯灭无法确认成功。中断、错误、退出但缺少结果时，请保留供电和全部任务，不要再次安装。
@@ -63,6 +65,8 @@
 ---
 
 ## English
+
+On first launch, answer whether partition 1 (the updater) has been prepared. Choose completed to open the firmware builder; not completed or unsure opens the first tab, First installation. Later launches open the builder. The saved answer can be corrected on the First installation page. Installation still checks the actual camera and backup.
 
 For personal, noncommercial research only. The app works on local files. Keep the original files, main package and fallback package in separate folders. The filter editor works on its own.
 

@@ -95,7 +95,7 @@ public sealed partial class MainWindow
                 if (state is not ("confirmed" or "unchanged") && string.CompareOrdinal(version, profiles[name]) > 0)
                     opts.Children.Add(ActionButton("登记进度", () => Record(name, item), state == "installed"));
                 if (role == "main" && state is not ("confirmed" or "unchanged"))
-                    opts.Children.Add(ActionButton("安装引导", () => ShowInstall(item.TextOf("batch"))));
+                    opts.Children.Add(ActionButton("首次安装", () => ShowInstall(item.TextOf("batch"))));
                 block.Children.Add(line);
                 block.Children.Add(opts);
             }

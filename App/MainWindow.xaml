@@ -21,9 +21,9 @@
         <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
        </Border>
       </ControlTemplate></Setter.Value></Setter></Style></ListView.ItemContainerStyle>
+     <ListViewItem AutomationProperties.Name="首次安装"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE896;" FontSize="15"/><TextBlock Text="首次安装" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
      <ListViewItem AutomationProperties.Name="生成固件"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE74C;" FontSize="15"/><TextBlock Text="生成固件" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
      <ListViewItem AutomationProperties.Name="滤镜库"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE790;" FontSize="15"/><TextBlock Text="滤镜库" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
-     <ListViewItem AutomationProperties.Name="安装引导"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE896;" FontSize="15"/><TextBlock Text="安装引导" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
      <ListViewItem AutomationProperties.Name="恢复引导"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE90F;" FontSize="15"/><TextBlock Text="恢复引导" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
      <ListViewItem AutomationProperties.Name="本地记录"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE81C;" FontSize="15"/><TextBlock Text="本地记录" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
      <ListViewItem AutomationProperties.Name="校验固件"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE73E;" FontSize="15"/><TextBlock Text="校验固件" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>

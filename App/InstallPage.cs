@@ -29,11 +29,11 @@ public sealed partial class MainWindow
     private Task ShowInstall(string batch)
     {
         installBatch = batch;
-        return Visit(2);
+        return Visit(FirstInstallPreference.InstallTab);
     }
     private async Task InstallPage()
     {
-        Header("安装引导", "Sony A7R V   ·   安装前检查与存储卡更新。请按实际机身状态选择。");
+        Header("首次安装", "Sony A7R V   ·   完成更新器准备，再从存储卡安装固件。");
         string? preferred = installBatch;
         installBatch = null;
         var mode = new ComboBox
@@ -45,6 +45,9 @@ public sealed partial class MainWindow
         if (PreviewDir != null) demoInstall = mode;
 #endif
         var content = Stack();
+        var choice = InstallPreference.Read();
+        string recorded = choice?.Partition1Prepared switch { true => "已完成", false => "还没完成", _ => "尚未确认" };
+        Other.Children.Add(Card(Row(TitleText("首次准备状态"), Note("本机记录  ·  " + recorded), ActionButton("更正状态", CorrectFirstInstall))));
         Other.Children.Add(Card(Row(TitleText("机身状态"), mode, ActionButton("检查说明", async () =>
             {
                 await Dialog("首次安装说明", Stack(
@@ -181,6 +184,7 @@ public sealed partial class MainWindow
                                 Note("请确认首次准备已结束，机身已恢复正常菜单，并且当前仍是同一台相机。"),
                                 Note("若仍黑屏、闪灯或报错，请取消并查看恢复引导。")),
                                 "菜单已恢复，继续") != ContentDialogResult.Primary) return;
+                            InstallPreference.Answer(true);
                             mode.SelectedIndex = 1;
                             content.Children.Clear();
                             await CardGuide(content, preferred);
@@ -332,7 +336,7 @@ public sealed partial class MainWindow
         {
             content.Children.Add(Card(TitleText("还没有选中本地机身"),
                 Note("在生成页选机身，按菜单中的实际版本登记。请保留同批的两份文件与 pair.json。"),
-                Row(ActionButton("生成固件", () => Visit(0), true), ActionButton("选择机身记录", () => Visit(4)))));
+                Row(ActionButton("生成固件", () => Visit(FirstInstallPreference.BuilderTab), true), ActionButton("选择机身记录", () => Visit(4)))));
             return;
         }
         string camera = active;
@@ -358,7 +362,7 @@ public sealed partial class MainWindow
         if (rows.Length == 0)
         {
             content.Children.Add(Card(TitleText("还没有功能包"), Note("在电脑上生成两份固件后再回来。"),
-                ActionButton("去生成固件", () => Visit(0), true)));
+                ActionButton("去生成固件", () => Visit(FirstInstallPreference.BuilderTab), true)));
             return;
         }
         int index = Array.FindIndex(rows, p => p.TextOf("batch") == preferred);
@@ -380,7 +384,7 @@ public sealed partial class MainWindow
             if (CardPrep.Problem(main, current, pending) is string message)
             {
                 detail.Children.Add(Note(message));
-                detail.Children.Add(Row(ActionButton("生成固件", () => Visit(0)), ActionButton("本地记录", () => Visit(4)),
+                detail.Children.Add(Row(ActionButton("生成固件", () => Visit(FirstInstallPreference.BuilderTab)), ActionButton("本地记录", () => Visit(4)),
                     ActionButton("恢复引导", () => Visit(3))));
                 return;
             }

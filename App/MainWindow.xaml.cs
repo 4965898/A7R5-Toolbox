@@ -20,7 +20,7 @@ public sealed partial class MainWindow : Window
     private bool ready, busy, swapping, initialized;
     private string? cancelFile;
     private string? active;
-    private int page;
+    private int page = FirstInstallPreference.BuilderTab;
     private nint Handle => WindowNative.GetWindowHandle(this);
     private string NameOfCamera => Alias.Visibility == Visibility.Visible ? Alias.Text.Trim() : Camera.SelectedItem as string ?? "";
     private string MainNo => Mode.SelectedIndex switch { 1 => "4.44", 2 => MainNumber.Text, _ => Next(BodyVersion.Text, 1) };
@@ -73,7 +73,7 @@ public sealed partial class MainWindow : Window
     {
         if (initialized) return;
         initialized = true;
-        Nav.SelectedIndex = 0;
+        Nav.SelectedIndex = FirstInstallPreference.BuilderTab;
         string local = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         SetFolder(Path.Combine(local, "Downloads", "A7R5 固件"));
         try
@@ -84,8 +84,11 @@ public sealed partial class MainWindow : Window
         catch (Exception ex) { Error(ex); ChooseName(null); }
         finally { ready = true; SetBusy(false); }
 #if DEBUG
-        if (PreviewDir == TestFolder) Nav.SelectedIndex = 1;
-        else if (PreviewDir != null) await Preview();
+        if (PreviewDir == TestFolder) Nav.SelectedIndex = FirstInstallPreference.FiltersTab;
+        else if (PreviewDir != null && Environment.GetEnvironmentVariable("R5_TEST_WELCOME") != "1") await Preview();
+        else await Guard(FirstLaunch);
+#else
+        await Guard(FirstLaunch);
 #endif
     }
     private void Tell(string title, string body, InfoBarSeverity severity = InfoBarSeverity.Informational)
@@ -197,19 +200,19 @@ public sealed partial class MainWindow : Window
     }
     private async Task OpenPage(int to)
     {
-        page = to; UseBuilder(to == 0);
+        page = to; UseBuilder(to == FirstInstallPreference.BuilderTab);
         switch (to)
         {
-            case 0: Header("生成固件", "选择两份索尼原件和需要的功能，一次生成功能包与备用恢复包。"); Refresh(); break;
+            case FirstInstallPreference.BuilderTab: Header("生成固件", "选择两份索尼原件和需要的功能，一次生成功能包与备用恢复包。"); Refresh(); break;
             case 4: await HistoryPage(); break;
             case 5: VerifyPage(); break;
             case 6: HelpPage(); break;
-            case 1: FilterPage(); break;
-            case 2: await InstallPage(); break;
+            case FirstInstallPreference.FiltersTab: FilterPage(); break;
+            case FirstInstallPreference.InstallTab: await InstallPage(); break;
             case 3: await RecoveryPage(); break;
         }
     }
-    private void Guide(object sender, RoutedEventArgs e) => Nav.SelectedIndex = 2;
+    private void Guide(object sender, RoutedEventArgs e) => Nav.SelectedIndex = FirstInstallPreference.InstallTab;
     private async Task<ContentDialogResult> Dialog(string title, object content, string? yes = null)
     {
         var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = title, Content = content, CloseButtonText = yes == null ? "知道了" : "取消" };
@@ -252,7 +255,7 @@ public sealed partial class MainWindow : Window
     {
         if (await SelectFile(".dat") is string path) await AddFiles([path]);
     });
-    private bool CanDrop => !busy && page == 0 && Builder.Visibility == Visibility.Visible;
+    private bool CanDrop => !busy && page == FirstInstallPreference.BuilderTab && Builder.Visibility == Visibility.Visible;
     private void Dragging(object sender, DragEventArgs e)
     {
         if (CanDrop && e.DataView.Contains(StandardDataFormats.StorageItems))
