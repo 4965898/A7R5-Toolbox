@@ -1,6 +1,12 @@
-# A7R5 Toolbox 0.8.2 离线验收
+# A7R5 Toolbox 0.8.3 离线验收
 
 测试环境为 Windows x64、.NET SDK 10.0.405、Windows App SDK 1.8.260921001 和 R5 Core 0.4.1。仅在开发电脑验证。没有安装到相机。
+
+## 0.8.3 USB 端口修复
+
+最终构建的 96 项桌面与独立进程检查通过，含随包组件部署和不访问相机的主机自检。22 项后端测试覆盖高编号端口往返、旧编号兼容、拓扑不混淆和备份后换口拦截。用 v1.0 原包中已审阅的纯函数复现 17、19 号口报错，修正后 8 组模拟拓扑、16 次备份及更新配置还原通过。原包未改动，适配发生在任务进程内。模拟接口和任务回执不能代替实机安装验收。
+
+All 96 desktop and separate-process checks pass against the final build, including bundled component deployment and a host self-check without camera access. The 22 backend tests cover high port numbers, legacy IDs, distinct USB paths and changed-port rejection. Reviewed pure functions from the original v1.0 archive reproduce the port 17/19 failure. Eight synthetic topologies and sixteen backup/update configuration roundtrips pass with the adapter. Camera installation and driver behavior remain untested on hardware.
 
 ## 0.8.2 随包组件
 

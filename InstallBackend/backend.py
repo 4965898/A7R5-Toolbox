@@ -49,6 +49,37 @@ class Events:
         pass
 
 
+def bind_usb_locations(host):
+    """Pair v1.0's two Windows topology functions in this job's interpreter only."""
+    legacy_encode = host.winhost.location_from_points
+    legacy_decode = host.physical_port
+
+    def encode(bus, ports):
+        if (type(bus) is not int or not 0 <= bus <= 255 or type(ports) not in (list, tuple)
+                or not 1 <= len(ports) <= 5):
+            raise ValueError("USB端口信息不完整")
+        if any(type(p) is not int or not 1 <= p <= 255 for p in ports):
+            raise ValueError("USB端口号超出范围")
+        if max(ports) <= 15:
+            return legacy_encode(bus, ports)
+        # One byte per libusb component. A tagged string cannot alias a legacy integer.
+        return "usb8:" + bytes([bus, *ports]).hex()
+
+    def decode(location):
+        if type(location) is int:
+            return legacy_decode(location)
+        if type(location) is not str or not location.startswith("usb8:") or not 9 <= len(location) <= 17:
+            raise ValueError("USB位置未知")
+        raw = bytes.fromhex(location[5:])
+        if len(raw) < 2 or encode(raw[0], list(raw[1:])) != location:
+            raise ValueError("USB端口不能绑定到已知拓扑")
+        return raw[0], list(raw[1:])
+
+    # identify()/snapshot() encode. common.config() imports the inverse from host.
+    host.winhost.location_from_points = encode
+    host.physical_port = decode
+
+
 class Native:
     def __init__(self, directory):
         engine = Path(directory).resolve(strict=True)
@@ -56,6 +87,7 @@ class Native:
         self.boot = importlib.import_module("bootstrap")
         self.common = importlib.import_module("common")
         self.host = importlib.import_module("host")
+        bind_usb_locations(self.host)
 
     def info(self):
         return self.boot.selfcheck()
@@ -84,6 +116,7 @@ def same_camera(before, after):
     # Windows instance is an additional continuity check, not a guarantee of a unique camera identity.
     return (before.get("model") == after.get("model") == "ILCE-7RM5"
             and bool(before.get("instance")) and before.get("instance") == after.get("instance")
+            and before.get("location_id") is not None
             and before.get("location_id") == after.get("location_id")
             and after.get("kind") == "ordinary")
 

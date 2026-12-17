@@ -6,25 +6,29 @@
   <p>
     <img src="docs/windows.svg" alt="Windows 10 / 11 x64" />
     <img src="docs/ui.svg" alt="WinUI 3" />
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.2"><img src="docs/toolbox.svg" alt="Toolbox v0.8.2" /></a>
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.3"><img src="docs/toolbox.svg" alt="Toolbox v0.8.3" /></a>
     <a href="LICENSE"><img src="docs/license.svg" alt="PolyForm Noncommercial 1.0.0" /></a>
   </p>
 </div>
 
 > [!WARNING]
-> **0.8.2 预览版 · 原厂 4.00 机身的首次安装尚未实机验收。** 已验证电脑端流程。已有的 4.44 实机反馈不覆盖本工具的首次安装。请保留本机备份，安装中断可能导致相机无法启动。
+> **0.8.3 预览版 · 原厂 4.00 机身的首次安装尚未实机验收。** 已验证电脑端流程。已有的 4.44 实机反馈不覆盖本工具的首次安装。请保留本机备份，安装中断可能导致相机无法启动。
 >
-> **0.8.2 preview · First installation on a stock 4.00 camera has not been tested on hardware.** Testing covers the Windows workflow. The owner's 4.44 results do not validate first installation with this tool. Keep your camera's own backup. Interrupting installation may prevent startup.
+> **0.8.3 preview · First installation on a stock 4.00 camera has not been tested on hardware.** Testing covers the Windows workflow. The owner's 4.44 results do not validate first installation with this tool. Keep your camera's own backup. Interrupting installation may prevent startup.
 
 <div align="center">
   <p>
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.2/A7R5-Toolbox-0.8.2-Windows-x64-Portable.zip"><b>📦 下载便携版 / Portable</b></a>　·　
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.2/SHA256SUMS.txt">SHA-256</a>　·　
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.3/A7R5-Toolbox-0.8.3-Windows-x64-Portable.zip"><b>📦 下载便携版 / Portable</b></a>　·　
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.3/SHA256SUMS.txt">SHA-256</a>　·　
     <a href="docs/guide.md">📖 使用指南 / Guide</a>　·　
     <a href="docs/research/README.md">🔬 研究笔记 / Research notes</a>
   </p>
   <p><a href="#功能对比">简体中文</a>　/　<a href="#feature-comparison">English</a>　·　<a href="#credits">致谢 / Credits</a></p>
 </div>
+
+**0.8.3 更新**　修复高编号 USB 端口导致自检或“备份后刷写”报错的问题，自检、备份、更新与重枚举观察统一使用完整端口路径。
+
+**0.8.3 update**　Fix high-numbered USB ports blocking connection checks or backup followed by installation. The workflow now preserves the full USB path across probing, backup, update and re-enumeration checks.
 
 <table>
   <tr>

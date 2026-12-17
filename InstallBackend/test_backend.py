@@ -52,6 +52,46 @@ class Fake:
         return value
 
 
+class UsbLocations(unittest.TestCase):
+    def setUp(self):
+        # Old IDs must be delegated byte-for-byte. Extended IDs never reach the old codec.
+        def encode(bus, ports):
+            self.assertLessEqual(max(ports), 15)
+            return bus << 24 | sum(p << (20 - 4 * i) for i, p in enumerate(ports))
+
+        def decode(value):
+            if not 0 < value <= 0xffffffff or value & 15:
+                raise ValueError("invalid legacy location")
+            return value >> 24, [p for shift in (20, 16, 12, 8, 4) if (p := value >> shift & 15)]
+
+        host = SimpleNamespace(winhost=SimpleNamespace(location_from_points=encode), physical_port=decode)
+        backend.bind_usb_locations(host)
+        self.encode, self.decode = host.winhost.location_from_points, host.physical_port
+
+    def test_legacy_and_extended_roundtrip(self):
+        self.assertEqual(self.encode(2, [15, 1, 2, 3, 4]), 0x02f12340)
+        for bus, ports in [(0, [1]), (1, [15]), (2, [16]), (2, [17]), (2, [19]),
+                           (5, [3, 19]), (5, [19, 3]), (255, [255, 1, 17, 2, 19])]:
+            location = self.encode(bus, ports)
+            self.assertEqual(self.encode(bus, tuple(ports)), location)
+            self.assertEqual(self.decode(json.loads(json.dumps(location))), (bus, ports))
+
+    def test_distinct_even_when_nibbles_would_collide(self):
+        paths = [(2, [19]), (3, [3]), (2, [17]), (3, [1]), (2, [1, 19]),
+                 (2, [1, 3]), (2, [19, 1]), (3, [19])]
+        self.assertEqual(len({self.encode(*path) for path in paths}), len(paths))
+
+    def test_malformed_locations_rejected(self):
+        for bus, ports in [(-1, [17]), (256, [17]), (True, [19]), (1, []), (1, [1] * 6),
+                           (1, [0]), (1, [19, 0]), (1, [256]), (1, [False]), (1, ["19"])]:
+            with self.assertRaises(ValueError):
+                self.encode(bus, ports)
+        for value in (None, True, -1, 0, "19", "usb8:", "usb8:001", "usb8:0101",
+                      "usb8:011300", "usb8:01zz", "usb8:01130101010101"):
+            with self.assertRaises(ValueError):
+                self.decode(value)
+
+
 class BackendTests(unittest.TestCase):
     def run_case(self, fake, action="install", approved=True):
         with TemporaryDirectory() as d:
@@ -78,6 +118,21 @@ class BackendTests(unittest.TestCase):
         f = Fake(changed=True)
         with self.assertRaises(ValueError): self.run_case(f)
         self.assertNotIn("update", f.calls)
+
+    def test_changed_high_port_stops_before_update(self):
+        f = Fake()
+        f.base.update(location_id="usb8:0113", bus=1, ports=[19])
+        f.identity = lambda: dict(f.base, location_id="usb8:0111", ports=[17])
+        with self.assertRaisesRegex(ValueError, "连接位置"):
+            self.run_case(f)
+        self.assertEqual(f.calls, ["probe", "backup"])
+
+    def test_matching_instance_without_location_is_not_continuity(self):
+        f = Fake()
+        del f.base["location_id"]
+        with self.assertRaisesRegex(ValueError, "连接位置"):
+            self.run_case(f)
+        self.assertEqual(f.calls, ["probe", "backup"])
 
     def test_unknown_write_result_preserved(self):
         f = Fake(update_ok=False)

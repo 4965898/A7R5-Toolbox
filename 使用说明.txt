@@ -1,4 +1,4 @@
-A7R5 Toolbox 0.8.2   ·   Windows x64   ·   仅供个人非商业研究
+A7R5 Toolbox 0.8.3   ·   Windows x64   ·   仅供个人非商业研究
 
 1. 完整解压到电脑。双击「A7R5 Toolbox.exe」，请保留 app 文件夹。
 2. 在「生成固件」选择 A7R V 4.00 和 A7CR 2.01 两份官方原件。
