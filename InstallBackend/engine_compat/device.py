@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import compat
+import host_resilience
 import perdevice_trust
 from common import (ROOT, SOURCE_SHA, TARGET_SHA, PARTITION_BYTES, config, digest, load,
                     progress, render_template, safe, save, sha, write_payload)
@@ -254,7 +255,8 @@ def run(request, job, *, session_module=None, host_module=host):
     (job/'ATTEMPT_LOCK').mkdir(mode=0o700)
     operation.output = job/'session'
     progress('正在执行，请保持供电与USB连接，不要拔插、关机或切换模式')
-    report = session_module.run_session(operation.output, 'libusb', _operation=operation)
+    with host_resilience.longer_bulk_reads():
+        report = session_module.run_session(operation.output, 'libusb', _operation=operation)
     save(job/'session-result.json', report)
     expected = {'backup':(4, 2), 'update':(2, 1), 'ssh_start':(5, 1), 'ssh_stop':(1, 0)}[kind]
     operation_complete = (not report.get('failure') and report.get('protocol_gate_passed') is True
@@ -269,6 +271,16 @@ def run(request, job, *, session_module=None, host_module=host):
     else:
         verified=report.get({'backup':'capture_verified','update':'complete_partition_readback_verified',
             'ssh_start':'service_ready','ssh_stop':'service_ended'}[kind]) is True
+        if kind=='update':
+            # A real stock-4.00 install proved the write, full readback and
+            # reopened readback in-camera; only the extra host readback timed
+            # out.  Accept that explicit, narrowly flagged fallback so the
+            # service can receive STOP after the native proof.
+            verified=(verified or (report.get('host_readback_timeout') is True
+                and report.get('native_partition_verified') is True
+                and report.get('native_write_complete') is True
+                and report.get('native_full_readback_verified') is True
+                and report.get('native_reopened_readback_verified') is True))
     operation_complete=operation_complete and verified
     if kind=='backup':operation_complete=operation_complete and report.get('capture_cleanup_verified') is True
     complete = operation_complete and report.get('service_stop_result') == 'returned'

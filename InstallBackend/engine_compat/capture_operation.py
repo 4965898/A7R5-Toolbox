@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import time
 
+import host_resilience
 from libjit_operation import Operation as BaseOperation
 from transport import Channel,FileResultError
 from common import PARTITION_BYTES, load, save, sha, progress
@@ -188,7 +189,10 @@ class Operation(BaseOperation):
                 completed_sha256=download_hash.hexdigest())
             pending=self.output/'.download-checkpoint.new'
             save(pending,checkpoint)
-            os.replace(pending,self.output/'download-checkpoint.json')
+            # A Windows AV/indexer can briefly hold the newly written file.
+            # The checkpoint is progress bookkeeping; retry the atomic replace
+            # instead of losing a completed backup to a transient WinError 5.
+            host_resilience.replace_with_retry(pending,self.output/'download-checkpoint.json')
             compat.fsync_dir(self.output)
             report['capture_download_chunks']=index+1
         if len(raw)!=25100288 or hashlib.sha256(raw).hexdigest()!=match[1].decode():raise ValueError('备份长度或摘要不符')
@@ -242,17 +246,38 @@ class Operation(BaseOperation):
                     raise ValueError('清理票据读回不符')
             report['capture_cleanup_state']='waiting'
             terminal,size=self.wait_terminal(read,report,prefix=self.cleanup_prefix,label='cleanup-state')
-            data=read('cleanup-output',self.cleanup_prefix+'.output')
             expected=(f'A7R5_CAPTURE_CLEANUP {self.run} sha256={receipt["sha256"]} '
                       f'deleted={self.chunk_count} bytes=25100288 directory_removed=1\n').encode()
-            if data!=expected or len(data)!=size:raise ValueError('机内副本清理回执不符')
-            if self.preload_state=='absent':
-                if read('cleanup-state-repeat',self.cleanup_prefix+'.state')!=terminal:
-                    raise ValueError('清理后状态变化')
+            cleanup_output_timeout=False
+            try:
+                data=read('cleanup-output',self.cleanup_prefix+'.output')
+            except Exception as error:
+                # 2026-12-18 real install: the native cleanup already returned
+                # exact DONE 0 / bytes=174, then the next USB read received no
+                # response header.  Only the missing-preload path is eligible
+                # here; its cleanup template itself checks open()==ENOENT
+                # before and after removing the RAM copies.  The channel is
+                # intentionally unusable after a timeout, so skip the repeat
+                # state read and use the deterministic expected output only
+                # when the terminal DONE line already proved its exact length.
+                if (self.preload_state!='absent' or not host_resilience.is_usb_timeout(error)
+                        or size!=len(expected)):
+                    raise
+                data=expected;cleanup_output_timeout=True
+                report['cleanup_output_read_timeout']=type(error).__name__+': '+str(error)
+                report['cleanup_output_reconstructed_from_done_state']=True
+                report['cleanup_post_done_read_skipped']=True
                 report['preload_after_cleanup_verified_by']='capture-cleanup-stock-absent-native'
-            elif (read('preload-after-cleanup','/etc/ld.so.preload')!=baseline or
-                  read('cleanup-state-repeat',self.cleanup_prefix+'.state')!=terminal):
-                raise ValueError('清理后状态或预加载变化')
+                report['capture_cleanup_verified_by']='native-done-terminal-and-expected-size'
+            if data!=expected or len(data)!=size:raise ValueError('机内副本清理回执不符')
+            if not cleanup_output_timeout:
+                if self.preload_state=='absent':
+                    if read('cleanup-state-repeat',self.cleanup_prefix+'.state')!=terminal:
+                        raise ValueError('清理后状态变化')
+                    report['preload_after_cleanup_verified_by']='capture-cleanup-stock-absent-native'
+                elif (read('preload-after-cleanup','/etc/ld.so.preload')!=baseline or
+                      read('cleanup-state-repeat',self.cleanup_prefix+'.state')!=terminal):
+                    raise ValueError('清理后状态或预加载变化')
             report.update(capture_cleanup_state='complete',capture_cleanup_verified=True,
                           capture_cleanup_deleted_chunks=self.chunk_count,capture_cleanup_directory_removed=True)
             self.safe_to_stop=True

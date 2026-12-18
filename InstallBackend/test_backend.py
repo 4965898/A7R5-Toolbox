@@ -139,6 +139,45 @@ class BackendTests(unittest.TestCase):
         self.assertFalse(self.run_case(f)["task_complete"])
         self.assertEqual(f.calls.count("update"), 1)
 
+    def test_native_verified_host_readback_timeout_is_prepared_with_note(self):
+        class NativeOnly(Fake):
+            def execute(self, request, job):
+                value = super().execute(request, job)
+                if request["kind"] == "update":
+                    value["report"] = {
+                        "complete_partition_readback_verified": False,
+                        "native_partition_verified": True,
+                        "host_readback_timeout": True,
+                        "native_write_complete": True,
+                        "native_full_readback_verified": True,
+                        "native_reopened_readback_verified": True,
+                    }
+                return value
+        result = self.run_case(NativeOnly())
+        self.assertEqual(result["state"], "prepared")
+        self.assertTrue(result["task_complete"])
+        self.assertTrue(result["native_verified_only"])
+        self.assertIn("主机全分区回读因USB超时未完成", result["message"])
+
+    def test_host_readback_timeout_without_native_proof_stays_unknown(self):
+        class MissingProof(Fake):
+            def execute(self, request, job):
+                value = super().execute(request, job)
+                if request["kind"] == "update":
+                    value["report"] = {
+                        "complete_partition_readback_verified": False,
+                        "native_partition_verified": True,
+                        "host_readback_timeout": True,
+                        "native_write_complete": True,
+                        "native_full_readback_verified": False,
+                        "native_reopened_readback_verified": True,
+                    }
+                return value
+        result = self.run_case(MissingProof())
+        self.assertEqual(result["state"], "incomplete")
+        self.assertTrue(result["write_result_unknown"])
+        self.assertFalse(result["can_replug"])
+
     def test_already_prepared(self):
         f = Fake(installed=True)
         self.assertTrue(self.run_case(f)["already_prepared"])

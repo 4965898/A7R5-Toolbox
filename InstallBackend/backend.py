@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 import uuid
 
 
@@ -22,7 +23,14 @@ def write_json(path, value):
         json.dump(value, out, ensure_ascii=False, indent=2)
         out.flush()
         os.fsync(out.fileno())
-    temp.replace(path)
+    for attempt in range(8):
+        try:
+            temp.replace(path)
+            return
+        except PermissionError:
+            if attempt == 7:
+                raise
+            time.sleep(0.2)
 
 
 class Events:
@@ -236,15 +244,24 @@ def execute(request, folder, native, events, trace=None):
     if not isinstance(updated, dict):
         raise ValueError("无法识别写入回执。请保留连接和任务，勿重复安装。")
     report = updated.get("report")
-    if not completed(updated) or not isinstance(report, dict) or report.get("complete_partition_readback_verified") is not True:
+    host_verified = isinstance(report, dict) and report.get("complete_partition_readback_verified") is True
+    native_only = (isinstance(report, dict)
+                   and report.get("native_partition_verified") is True
+                   and report.get("host_readback_timeout") is True
+                   and report.get("native_write_complete") is True
+                   and report.get("native_full_readback_verified") is True
+                   and report.get("native_reopened_readback_verified") is True)
+    if not completed(updated) or not isinstance(report, dict) or not (host_verified or native_only):
         return dict(state="incomplete", stage="update", task_complete=False, device_IO=True,
                     write_result_unknown=True, can_replug=False,
                     message=updated.get("error") or "写入或完整读回尚未核实。请保留连接与任务。")
     usb = stable(updated)
+    message = ("首次准备及读回完成。" if not native_only else
+               "首次准备写入和机内完整读回已完成；主机全分区回读因USB超时未完成。")
+    message += ("USB 恢复已确认。" if usb else "USB 恢复尚未确认。") + "请确认机身已恢复正常菜单。"
     return dict(state="prepared", task_complete=True, device_IO=True, can_replug=True,
                 USB_recovered=usb, screen_confirmation_pending=True,
-                message="首次准备及读回完成。" + ("USB 恢复已确认。" if usb else "USB 恢复尚未确认。")
-                    + "请确认机身已恢复正常菜单。")
+                native_verified_only=native_only, message=message)
 
 
 def main(argv=None, factory=Native):

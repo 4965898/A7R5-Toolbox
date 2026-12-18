@@ -7,7 +7,7 @@
     <SelfContained>true</SelfContained>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.8.6</Version>
+    <Version>0.8.7</Version>
     <Product>A7R5 Toolbox</Product>
     <AssemblyTitle>A7R5 Toolbox Setup Check</AssemblyTitle>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>

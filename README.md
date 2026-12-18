@@ -6,34 +6,34 @@
   <p>
     <img src="docs/windows.svg" alt="Windows 10 / 11 x64" />
     <img src="docs/ui.svg" alt="WinUI 3" />
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.6"><img src="docs/toolbox.svg" alt="Toolbox v0.8.6" /></a>
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.7"><img src="docs/toolbox.svg" alt="Toolbox v0.8.7" /></a>
     <a href="LICENSE"><img src="docs/license.svg" alt="PolyForm Noncommercial 1.0.0" /></a>
   </p>
 </div>
 
 > [!WARNING]
-> **0.8.6 候选版 · 原厂 4.00 机身的首次安装尚未实机验收。** 已验证电脑端流程。已有的 4.44 实机反馈不覆盖本工具的首次安装。请保留本机备份，安装中断可能导致相机无法启动。
+> **0.8.7 主机超时容错版 · 已有 1 例原厂 4.00 首次安装实机成功记录（由 0.8.6 加测试者诊断补丁完成），但 0.8.7 本版尚未实机复测。** 该次 `4403…` 前像生成了逐设备目标 `dce6…`，机内写入、完整读回和重新打开读回通过，独立整分区 SHA-256 相符，随后 `main_4.01` 卡刷成功并导入 `R5NATIVE.BIN`。0.8.7 修复这次暴露的两处主机 USB 超时与状态误报；仍需社区实机验证。请保留本机备份，安装中断可能导致相机无法启动。
 >
-> **0.8.6 candidate · First installation on a stock 4.00 camera has not been tested on hardware.** Testing covers the Windows workflow. The owner's 4.44 results do not validate first installation with this tool. Keep your camera's own backup. Interrupting installation may prevent startup.
+> **0.8.7 host-timeout resilience build · One stock-4.00 first installation has succeeded on hardware (0.8.6 plus the tester's diagnostic workaround), but 0.8.7 itself has not yet been retested on a camera.** That run derived per-device target `dce6…` from preimage `4403…`; native write, full readback and reopened readback passed, the independent whole-partition SHA-256 matched, and a later `main_4.01` card update plus `R5NATIVE.BIN` import succeeded. 0.8.7 addresses the two host USB timeouts and misreported state exposed by that run; community hardware validation is still needed. Keep your camera's own backup. Interrupting installation may prevent startup.
 
 > [!NOTE]
-> **0.8.6 首次安装兼容候选：** `InstallBackend/engine_compat/` 为上游客机缺少 `/etc/ld.so.preload` 的情况加入候选兼容路径。主机读取遇到 `0x10000006` 后只记未知，随后尝试只接受机内真实 `open()==-ENOENT` 的缺失专用备份模板；备份内容、终态核对通过且本地副本保存成功后，才记录配置状态。机内清理结果、备份任务是否完成、普通 USB 是否恢复分别记录，任何单项都不能独立证明可以继续安装或拔线。其他结果仍停止。若整分区前像不等于内置参考值，候选还会在主机端核对更新器关键文件、符号和校验清单；通过后从该设备自己的备份生成目标与 258 行写入计划，再继续更新。这条逐设备路径目前只支持缺失预加载、正常非强制安装。原版 v1.0 ZIP 和原有可读基线载荷不变。上述路径已通过电脑端测试和主机 C 回放，尚未在真实原厂机身验收；本版是实机验收候选，不是已通过硬件验证的发布版。
+> **0.8.7 主机超时容错：** 2026-12-18 的首次实机路径出现两处主机 `USBTimeoutError`：机内 cleanup 已返回 `DONE 0` 后读取 `task.output` 无回包；以及机内已经写入 P1、完整回读和重新打开读回通过后，主机第二次整分区回读无回包。0.8.7 对这两个已由机内终态证明的场景加入窄范围降级：cleanup 只在本次 `DONE 0`、预期长度一致且原厂缺失预加载路径下，用确定性回执继续并允许 STOP；update 只在 `native_write_complete`、`native_full_readback_verified`、`native_reopened_readback_verified` 都为真时，把“机内已验证、主机回读超时”与“写入未知”区分并允许 STOP。单次 USB bulk read 的上限从 8 秒放宽到 20 秒；Windows checkpoint 替换增加有限重试。其他超时、不同终态或可读基线路径仍照常停止。新模板和逐设备路径除已记录的 0.8.6 诊断实机外仍为电脑端验证。
 >
-> **0.8.6 first-install compatibility candidate:** `InstallBackend/engine_compat/` adds a candidate path for stock cameras without `/etc/ld.so.preload`. A host `0x10000006` stays unknown; the host then tries a capture template that only accepts an in-camera `open()==ENOENT`. After its backup content/terminal state pass and the local copy is persisted, the host records the configuration state. In-camera cleanup, overall task completion and ordinary USB recovery are recorded separately; none alone proves it is safe to continue or unplug. Any other result still stops. If the whole-partition preimage differs from the built-in reference, the candidate validates the updater's key files, symbols and checksum, then derives the target and 258-row write plan from that device's own backup before continuing. This per-device path currently covers only the missing-preload normal, non-forced flow. The v1.0 ZIP and existing readable-baseline payloads are unchanged. These paths have host-side offline/fake-channel tests and a host C replay, not hardware acceptance; this is a hardware-validation candidate, not a hardware-verified release.
+> **0.8.7 host-timeout resilience:** The 2026-12-18 first hardware path hit two host `USBTimeoutError`s: after in-camera cleanup had returned `DONE 0`, reading `task.output` got no response; and after the camera had written P1 and passed both full readback and reopened readback, the host's second whole-partition read got no response. 0.8.7 adds narrow downgrades for those two terminal-proven cases: cleanup only for the missing-preload path when this run's `DONE 0` and the expected length match, using the deterministic receipt and allowing STOP; update only when `native_write_complete`, `native_full_readback_verified` and `native_reopened_readback_verified` are all true, distinguishing "native verified, host readback timed out" from "write unknown" and allowing STOP. The single USB bulk-read cap is widened from 8 s to 20 s; Windows checkpoint replaces get bounded retries. Other timeouts, different terminal states and readable-baseline paths still stop. The new templates and per-device path remain host-tested only apart from the documented 0.8.6 diagnostic run.
 
 <div align="center">
   <p>
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.6/A7R5-Toolbox-0.8.6-Windows-x64-Portable.zip"><b>📦 下载便携版 / Portable</b></a>　·　
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.6/SHA256SUMS.txt">SHA-256</a>　·　
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.7/A7R5-Toolbox-0.8.7-Windows-x64-Portable.zip"><b>📦 下载便携版 / Portable</b></a>　·　
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.8.7/SHA256SUMS.txt">SHA-256</a>　·　
     <a href="docs/guide.md">📖 使用指南 / Guide</a>　·　
     <a href="docs/research/README.md">🔬 研究笔记 / Research notes</a>
   </p>
   <p><a href="#功能对比">简体中文</a>　/　<a href="#feature-comparison">English</a>　·　<a href="#credits">致谢 / Credits</a></p>
 </div>
 
-**0.8.6 更新**　修复 0.8.5 在真实运行时没有合并覆盖模板清单、首次安装准备在未开始上传前即报“缺少缺失预加载兼容模板：capture-stock-absent.so”的问题。保留原厂 4.00 缺少 `/etc/ld.so.preload` 的兼容路径，以及整分区前像不等于内置参考值时的逐设备校验与目标生成；仍需原厂 4.00、正常开机、WinUSB 与管理员确认，尚未实机验收。
+**0.8.7 更新**　修复 0.8.6 首次实机路径暴露的两处主机超时：cleanup 已 `DONE` 后读取回执超时、update 机内已完成写后完整读回但主机回读超时。增加窄范围终态降级、允许 STOP，并把“机内已验证、主机回读未完成”与“写入未知”分开；USB bulk read 上限 8→20 秒，Windows checkpoint 替换增加有限重试。保留 0.8.6 的覆盖模板清单修复、原厂 4.00 缺失 `/etc/ld.so.preload` 路径和逐设备校验/目标生成；仍需原厂 4.00、正常开机、WinUSB 与管理员确认。0.8.7 尚未实机复测。
 
-**0.8.6 update**　Fix 0.8.5's missing merged overlay-template manifest in the real runtime, which stopped first-install preparation before upload with “缺少缺失预加载兼容模板：capture-stock-absent.so；未开始上传”. Retains the stock-4.00 missing-preload and per-device preimage target-generation paths. The camera must boot normally; WinUSB and administrator confirmation are still required. Not tested on hardware.
+**0.8.7 update**　Fixes the two host timeouts exposed by the first 0.8.6 hardware path: reading the cleanup receipt after `DONE`, and the host whole-partition readback after the camera had already completed its own write/full-readback/reopened-readback. Adds narrow terminal-state downgrades, allows STOP, and separates "native verified, host readback incomplete" from "write unknown". Raises the USB bulk-read cap from 8 s to 20 s and adds bounded retries for Windows checkpoint replaces. Retains 0.8.6's overlay-manifest fix and stock-4.00 missing-preload / per-device target path. The camera must boot normally; WinUSB and administrator confirmation are still required. 0.8.7 has not yet been retested on hardware.
 
 <table>
   <tr>
@@ -57,7 +57,7 @@
 ### 在电脑上能做什么
 
 - **生成固件**　将 [A7R V 4.00](https://service.sony.com.cn/download/firm/00003037.html) 和 [A7CR 2.01](https://service.sony.com.cn/download/firm/00003057.html) 两份官方文件保存到电脑。点击机型卡片分别选择 DAT，也可以直接拖入文件。工具按内容识别同名文件。每次生成一份功能包和一份基于 4.38、不含 Auto 的备用包。**切勿将 A7CR 原件装到 A7R V。**
-- **[首次安装](docs/install.png)**　离线版已附大葱 v1.0 原包。首次进入此页时自动在本机核对、部署组件，不会访问相机。原厂 4.00 用户可在 WinUI 3 检查连接、备份并完成更新环境准备。独立后端复用大葱 v1.0 引擎，无需打开它的桌面软件。完成后继续[存储卡更新](docs/card.png)。需要正常开机的机身、WinUSB 和管理员确认，完整实机流程仍待验收。
+- **[首次安装](docs/install.png)**　离线版已附大葱 v1.0 原包。首次进入此页时自动在本机核对、部署组件，不会访问相机。原厂 4.00 用户可在 WinUI 3 检查连接、备份并完成更新环境准备。独立后端复用大葱 v1.0 引擎，无需打开它的桌面软件。完成后继续[存储卡更新](docs/card.png)。需要正常开机的机身、WinUSB 和管理员确认。**已有 1 例原厂 4.00 首次安装实机成功记录（0.8.6 加测试者诊断补丁）；0.8.7 的超时修复仍待社区复测。**
 - **整理滤镜**　按七个参考品牌筛选，在卡片与[清单](docs/filter-list.png)之间切换。拖动可交换或插入，支持四种自动整理、去重和撤销。可单独导出 `R5NATIVE.BIN`，无需导入固件。
 - **查看[恢复引导](docs/rescue.png)**　根据屏幕和存取灯状态查看建议，按机身和生成批次核对备用包。更新中断或结果不明时保留现场，先核对任务。
 

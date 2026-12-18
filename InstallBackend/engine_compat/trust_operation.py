@@ -5,6 +5,7 @@ import json
 import os
 
 import compat
+import host_resilience
 from pathlib import Path
 import re
 import time
@@ -19,7 +20,7 @@ def persist_readback_progress(output,checkpoint,chunk=None):
         try:os.fchmod(fd,0o600);os.fsync(fd)
         finally:os.close(fd)
     pending=output/'.trust-readback-checkpoint.new'
-    save(pending,checkpoint);os.replace(pending,output/'trust-readback-checkpoint.json')
+    save(pending,checkpoint);host_resilience.replace_with_retry(pending,output/'trust-readback-checkpoint.json')
     compat.fsync_dir(output)
 
 
@@ -241,7 +242,39 @@ class Operation(BaseOperation):
                             raise ValueError('强制安装扇区回读不符')
             except BaseException:
                 report['trust_readback_state']='failed';raise
-        else:raw=read('partition1.logical',self.config['readback_path'])
+        else:
+            try:
+                raw=read('partition1.logical',self.config['readback_path'])
+            except BaseException as error:
+                # 2026-12-18 real install: the native task had already written
+                # P1, completed its full readback and reopened readback, then
+                # the host's second (independent) full-partition read timed out
+                # at 8.005 s without a response header.  The native output and
+                # journal above already prove the exact compiled target; do
+                # not misreport that as "write unknown".  This downgrade is
+                # intentionally limited to the missing-preload, normal,
+                # non-forced full-partition path.
+                native_proof=(report.get('native_write_complete') is True
+                    and report.get('native_full_readback_verified') is True
+                    and report.get('native_reopened_readback_verified') is True
+                    and report.get('native_logical_partition_sha256')==self.config.get('candidate_sha256')
+                    and self.expected_candidate is not None
+                    and hashlib.sha256(self.expected_candidate).hexdigest()==self.config.get('candidate_sha256'))
+                if (self.force or self.sector_readback or not self.expected_preload_absent
+                        or not host_resilience.is_usb_timeout(error) or not native_proof):
+                    raise
+                report.update(host_readback_timeout=True,
+                    host_readback_error=type(error).__name__+': '+str(error),
+                    host_readback_verified=False,
+                    complete_partition_readback_verified=False,
+                    native_partition_verified=True,
+                    preload_unchanged=True,root_task_done=True,root_uid=0,root_euid=0,
+                    self_unlink_receipt=True,protocol_gate_passed=True,
+                    trust_readback_state='native-verified-host-timeout')
+                report['preload_before_verified_by']='trust-stock-absent-native'
+                report['preload_after_verified_by']='trust-stock-absent-native'
+                self.safe_to_stop=True
+                return
         if not self.sector_readback and (len(raw)!=25100288 or hashlib.sha256(raw).hexdigest()!=candidate_sha or not self.force and raw!=self.expected_candidate):
             raise ValueError('完整分区回读与候选不符，禁止STOP')
         if self.force and not self.sector_readback:(self.output/'partition1.logical.bin').write_bytes(raw)
