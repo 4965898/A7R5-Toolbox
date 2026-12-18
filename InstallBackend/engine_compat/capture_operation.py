@@ -13,6 +13,7 @@ import re
 import time
 
 import host_resilience
+import usb_fingerprint
 from libjit_operation import Operation as BaseOperation
 from transport import Channel,FileResultError
 from common import PARTITION_BYTES, load, save, sha, progress
@@ -39,6 +40,7 @@ class Operation(BaseOperation):
     usb_read_size=8192
     strict_usb_reads=True
     cleanup_after_capture=True
+    interface_checked=usb_fingerprint.interface_checked
     def __init__(self,bundle,channel_factory=Channel,clock=time.monotonic,sleep=time.sleep):
         super().__init__(bundle,channel_factory)
         self.clock,self.sleep=clock,sleep

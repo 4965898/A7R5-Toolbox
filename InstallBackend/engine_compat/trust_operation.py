@@ -6,6 +6,7 @@ import os
 
 import compat
 import host_resilience
+import usb_fingerprint
 from pathlib import Path
 import re
 import time
@@ -43,6 +44,8 @@ def validate_journal(raw,run,plan,*,force=False):
 
 
 class Operation(BaseOperation):
+    interface_checked=usb_fingerprint.interface_checked
+
     def __init__(self,bundle,channel_factory=Channel,clock=time.monotonic,sleep=time.sleep):
         super().__init__(bundle,channel_factory)
         if self.config.get('trust_control_layout')!='ram-v2':

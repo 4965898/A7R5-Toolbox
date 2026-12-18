@@ -22,7 +22,7 @@ public sealed partial class MainWindow
             Note("自动递增从机身已确认版本开始。例如当前 4.44，将生成 4.45 和 4.46。已生成但没安装的版本不占用后续版本号。4.99 预留。")));
         Other.Children.Add(Card(TitleText("工具会修改相机吗？"), Note("生成固件只处理本机文件。首次准备会与机身通信，驱动需另行配置。「首次安装」可完成原厂 4.00 的备份与首次准备，通过独立后台与机身通信。请保留原厂备份。只在你选择读卡器并确认后复制功能包，最后由相机菜单执行更新。黑屏时先看「恢复引导」。"),
             Note("自定义固件可能导致数据丢失或机身无法启动。备用包不能恢复原厂签名，也无法保证黑屏时还能进入升级。")));
-        Other.Children.Add(Card(TitleText("关于 A7R5 Toolbox"), Note("Windows 版 0.8.7   ·   R5 Core 0.4.2\n本项目与 Sony 无隶属关系。原创部分采用 PolyForm Noncommercial 1.0.0。REA 等第三方组件保留各自声明，详见随附的 LICENSE 与 THIRD_PARTY.md。")));
+        Other.Children.Add(Card(TitleText("关于 A7R5 Toolbox"), Note("Windows 版 0.8.8   ·   R5 Core 0.4.2\n本项目与 Sony 无隶属关系。原创部分采用 PolyForm Noncommercial 1.0.0。REA 等第三方组件保留各自声明，详见随附的 LICENSE 与 THIRD_PARTY.md。")));
     }
 
     private void VerifyPage()

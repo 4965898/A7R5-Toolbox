@@ -59,7 +59,14 @@ internal sealed class InstallFlow
         }));
         var start = new ProcessStartInfo(Runtime.Python)
         {
-            WorkingDirectory = Runtime.Engine, UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden
+            // info/probe do not need a shell or elevation.  UseShellExecute=true here
+            // can make Windows SmartScreen block the bundled, unsigned pythonw.exe
+            // behind a prompt that the hidden host self-check cannot answer.  Keep
+            // the shell only for the elevated install branch (runas).
+            WorkingDirectory = Runtime.Engine,
+            UseShellExecute = action == "install",
+            WindowStyle = ProcessWindowStyle.Hidden,
+            CreateNoWindow = action != "install"
         };
         start.ArgumentList.Add("-I");
         start.ArgumentList.Add("-X"); start.ArgumentList.Add("utf8");
