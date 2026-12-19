@@ -300,13 +300,20 @@ def run(request, job, *, session_module=None, host_module=host):
         trust_state={SOURCE_SHA:'original', TARGET_SHA:'installed'}.get(raw_sha,'unsupported')
         if trust_state=='unsupported':
             try:
-                profile=perdevice_trust.analyze(raw.read_bytes(),(ROOT/'keys/research-public.pem').read_bytes())
-                if profile['source_sha256']==raw_sha:
-                    trust_state='original'
-                    value['preimage_profile']=dict(source_sha256=profile['source_sha256'],
-                        candidate_sha256=profile['candidate_sha256'],
-                        changed_sectors=profile['plan']['changed_sectors'],changed_bytes=profile['plan']['changed_bytes'])
-                else:value['preimage_error']='逐设备校验的前像摘要不一致'
+                raw_bytes=raw.read_bytes();public=(ROOT/'keys/research-public.pem').read_bytes()
+                if perdevice_trust.is_installed_target(raw_bytes,public):
+                    # A completed per-device install is not a stock preimage for
+                    # analyze(); recognize it so a repeated first-install click
+                    # reports already-prepared instead of structural failure.
+                    trust_state='installed';value['perdevice_installed']=True
+                else:
+                    profile=perdevice_trust.analyze(raw_bytes,public)
+                    if profile['source_sha256']==raw_sha:
+                        trust_state='original'
+                        value['preimage_profile']=dict(source_sha256=profile['source_sha256'],
+                            candidate_sha256=profile['candidate_sha256'],
+                            changed_sectors=profile['plan']['changed_sectors'],changed_bytes=profile['plan']['changed_bytes'])
+                    else:value['preimage_error']='逐设备校验的前像摘要不一致'
             except Exception as error:
                 value['preimage_error']=type(error).__name__+': '+str(error)
         value.update(backup_complete=True, backup_sha256=raw_sha, backup_relative='session/partition1.logical.bin',

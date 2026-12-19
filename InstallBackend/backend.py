@@ -218,12 +218,17 @@ def execute(request, folder, native, events, trace=None):
                     recovery_error=backup.get("recovery_error"),
                     message="备份已核对，USB 恢复未确认，未进入写入。请保留连接、供电和备份。"
                             + str(backup.get("recovery_error") or ""))
-    if backup.get("trust_state") == "installed" and digest == native.common.TARGET_SHA:
+    installed_target = (backup.get("trust_state") == "installed"
+                        and (digest == native.common.TARGET_SHA
+                             or backup.get("perdevice_installed") is True))
+    if installed_target:
         return dict(state="prepared", task_complete=True, already_prepared=True, can_replug=True,
                     device_IO=True, USB_recovered=backup.get("USB_recovered", False), screen_confirmation_pending=True,
                     message="本机更新器已是对应版本，无需重复写入。请确认菜单已恢复。")
     if backup.get("trust_state") != "original":
-        raise ValueError("本机更新器前像未通过原厂/逐设备结构校验，未进入写入。")
+        detail = backup.get("preimage_error")
+        raise ValueError("本机更新器前像未通过原厂/逐设备结构校验，未进入写入。"
+                         + ("原因：" + detail if detail else "请查看任务 backup/result.json 的 preimage_error。"))
     trace["stage"] = "manifest"
     if backup.get("preload_name") == "stock-absent" and backup.get("preload_state") != "absent":
         raise ValueError("备份回执的缺失预加载状态不一致，未进入写入。")

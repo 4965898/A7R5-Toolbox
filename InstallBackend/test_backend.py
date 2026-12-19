@@ -183,6 +183,20 @@ class BackendTests(unittest.TestCase):
         self.assertTrue(self.run_case(f)["already_prepared"])
         self.assertNotIn("update", f.calls)
 
+    def test_perdevice_installed_target_is_already_prepared(self):
+        class PerDeviceInstalled(Fake):
+            def execute(self, request, job):
+                value = super().execute(request, job)
+                if request["kind"] == "backup":
+                    value.update(trust_state="installed", perdevice_installed=True)
+                return value
+        f = PerDeviceInstalled(installed=True)
+        f.common.TARGET_SHA = "fixed-target-not-this-device"
+        result = self.run_case(f)
+        self.assertTrue(result["already_prepared"])
+        self.assertEqual(result["state"], "prepared")
+        self.assertNotIn("update", f.calls)
+
     def test_preimage_mismatch(self):
         f = Fake()
         original = f.execute
@@ -196,6 +210,17 @@ class BackendTests(unittest.TestCase):
         f.execute = execute
         with self.assertRaises(ValueError): self.run_case(f)
         self.assertNotIn("update", f.calls)
+
+    def test_preimage_error_detail_is_reported(self):
+        class Detailed(Fake):
+            def execute(self, request, job):
+                value = super().execute(request, job)
+                if request["kind"] == "backup":
+                    value["trust_state"] = "unsupported"
+                    value["preimage_error"] = "p1chksum 与 vmlinux/initrd 不一致"
+                return value
+        with self.assertRaisesRegex(ValueError, "p1chksum 与 vmlinux/initrd 不一致"):
+            self.run_case(Detailed())
 
     def test_perdevice_original_trust_state_is_not_compared_with_fixed_hash(self):
         f = Fake()

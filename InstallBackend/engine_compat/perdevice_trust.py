@@ -240,6 +240,38 @@ def _file_sectors(fat: FatImage, path: str) -> set[int]:
     return sectors
 
 
+def is_installed_target(raw: bytes, research_public: bytes) -> bool:
+    """Recognize an updater partition already carrying the per-device target.
+
+    A completed first installation leaves a valid FAT/SquashFS image whose
+    VerificationKey is the research key and whose four updater libraries match
+    the reviewed target hashes.  Such an image is intentionally NOT a valid
+    original preimage for ``analyze``; recognizing it lets the host report
+    "already prepared" instead of a misleading structural-validation failure.
+    """
+    try:
+        if (len(raw) != PARTITION_BYTES or len(research_public) != 451
+                or sha(research_public) != RESEARCH_PUBLIC_SHA):
+            return False
+        fat = FatImage(raw)
+        initrd = fat.read("/boot/initrd.img")
+        vmlinux = fat.read("/boot/vmlinux.bin")
+        p1chksum = fat.read("/p1chksum")
+        expected_chksum = (md5(vmlinux) + "  ./boot/vmlinux.bin\n"
+                           + md5(initrd) + "  ./boot/initrd.img\n").encode("ascii")
+        if p1chksum != expected_chksum:
+            return False
+        squash = SquashImage(initrd)
+        if squash.read("/etc/VerificationKey.pem") != research_public:
+            return False
+        for name, expected_sha in TARGET_LIB_SHA.items():
+            if sha(squash.read("/usr/lib/" + name)) != expected_sha:
+                return False
+        return True
+    except (ValueError, KeyError, IndexError, struct.error, zlib.error):
+        return False
+
+
 def analyze(raw: bytes, research_public: bytes) -> dict:
     """Validate a backup and return its generated target, hashes and 258-row plan."""
     if len(raw) != PARTITION_BYTES:
