@@ -2,10 +2,10 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Windowing;
+using Microsoft.Windows.Storage.Pickers;
 using System.Text.Json;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
-using Windows.Storage.Pickers;
 using Windows.System;
 using WinRT.Interop;
 using static A7R5Toolbox.Values;
@@ -240,12 +240,15 @@ public sealed partial class MainWindow : Window
     }
     private async Task<string?> SelectFolder()
     {
-        FolderPicker picker = new(); picker.FileTypeFilter.Add("*"); InitializeWithWindow.Initialize(picker, Handle);
+        // Microsoft.Windows.Storage.Pickers also works while the app runs
+        // elevated; Windows.Storage.Pickers.FileOpenPicker throws E_FAIL there.
+        FolderPicker picker = new(AppWindow.Id);
         return (await picker.PickSingleFolderAsync())?.Path;
     }
     private async Task<string?> SelectFile(string ext)
     {
-        FileOpenPicker picker = new(); picker.FileTypeFilter.Add(ext); InitializeWithWindow.Initialize(picker, Handle);
+        FileOpenPicker picker = new(AppWindow.Id);
+        picker.FileTypeFilter.Add(ext);
         return (await picker.PickSingleFileAsync())?.Path;
     }
     private async void ChooseFolder(object s, RoutedEventArgs e) => await Guard(async () =>
@@ -257,9 +260,8 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            FileOpenPicker picker = new();
+            FileOpenPicker picker = new(AppWindow.Id);
             picker.FileTypeFilter.Add(".dat");
-            InitializeWithWindow.Initialize(picker, Handle);
             var selected = await picker.PickMultipleFilesAsync();
             if (selected.Count > 0) await ImportFirmware(selected.Select(i => i.Path).ToArray());
         }
