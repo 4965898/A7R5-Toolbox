@@ -20,11 +20,28 @@ internal static class FirstInstallChecks
                 check(again.Read()?.Partition1Prepared == (answer != true), "可手动更正首次准备状态 " + answer);
                 File.WriteAllText(Path.Combine(folder, "first-install.json"), "broken");
                 check(again.Asked && again.Read() == null && again.StartupTab == FirstInstallPreference.BuilderTab, "异常本地记录不反复提问 " + answer);
+                again.Answer(true);
+                File.SetAttributes(Path.Combine(folder, "first-install.json"), FileAttributes.ReadOnly);
+                var readOnly = new FirstInstallPreference(folder);
+                check(readOnly.Answer(false) == FirstInstallPreference.InstallTab && readOnly.Saved
+                      && readOnly.Read()?.Partition1Prepared == false, "只读旧偏好可修复并保存 " + answer);
             }
             finally
             {
                 if (Directory.Exists(folder)) Directory.Delete(folder, true);
             }
+        }
+        string blocked = Path.Combine(Path.GetTempPath(), "A7R5-start-blocked-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(blocked, "first-install.json"));
+            var preference = new FirstInstallPreference(blocked);
+            check(preference.Answer(true) == FirstInstallPreference.BuilderTab && !preference.Saved,
+                "偏好写入失败仍可继续");
+        }
+        finally
+        {
+            if (Directory.Exists(blocked)) Directory.Delete(blocked, true);
         }
     }
 }

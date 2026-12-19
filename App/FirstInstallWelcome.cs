@@ -19,12 +19,19 @@ public sealed partial class MainWindow
             DefaultButton = ContentDialogButton.Secondary
         };
         var answer = await dialog.ShowAsync();
-        return InstallPreference.Answer(answer switch
+        int page = InstallPreference.Answer(answer switch
         {
             ContentDialogResult.Primary => true,
             ContentDialogResult.Secondary => false,
             _ => null
         });
+        if (!InstallPreference.Saved)
+            Tell("本机偏好未保存",
+                "本次选择仍会生效，但无法写入 first-install.json，下次可能再次询问。"
+                + "请确认没有同时运行两个 Toolbox，或检查该目录权限。"
+                + (InstallPreference.SaveError is { Length: > 0 } detail ? "\n" + detail : ""),
+                InfoBarSeverity.Warning);
+        return page;
     }
 
     private async Task FirstLaunch()

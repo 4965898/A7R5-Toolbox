@@ -90,6 +90,11 @@ public sealed partial class MainWindow : Window
 #else
         await Guard(FirstLaunch);
 #endif
+        if (Environment.IsPrivilegedProcess && !Notice.IsOpen)
+            Tell("当前以管理员身份运行",
+                "Windows 可能阻止从资源管理器拖入文件；请使用「选择 DAT」，或正常双击启动 Toolbox。"
+                + "首次准备开始时会单独请求管理员权限，不需要整个程序提权。",
+                InfoBarSeverity.Informational);
     }
     private void Tell(string title, string body, InfoBarSeverity severity = InfoBarSeverity.Informational)
     {
