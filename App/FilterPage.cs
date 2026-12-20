@@ -113,7 +113,7 @@ public sealed partial class MainWindow
         var empty=string.Join("、",Enumerable.Range(0,24).Where(i=>board.Slots[i]<0).Select(i=>$"F{i+1:00}"));
         if(await Dialog("另存整套滤镜库",Stack(TitleText($"v{Format}   ·   已用 {board.Count} / 24"),
             Note(empty==""?"机内成功读取后会替换全部 24 槽。":"机内成功读取后将清空以下槽位\n"+empty),
-            Note(Format==6?"需要支持 v6 的功能内容，如本版 4.47。恢复 4.44 后请换回旧库。":"请确认机身已启用兼容的自定义滤镜功能。")),
+            Note(Format==6?"需要支持 v6 的功能内容，如本版 4.48。恢复 4.44 后请换回旧库。":"请确认机身已启用兼容的自定义滤镜功能。")),
             Format==6?"确认支持 v6，另存":"另存 BIN")!=ContentDialogResult.Primary)return;
         if (!Filters.Unpack(data).SequenceEqual(board.Slots)) throw new InvalidDataException("编排校验失败。");
         if (await SelectFolder() is not string folder) return;

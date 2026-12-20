@@ -16,7 +16,7 @@ public sealed partial class MainWindow
     private static string ContentLabel(string baseline) =>
         baseline.StartsWith("4.44-M") && int.TryParse(baseline[6..], out int mask)
             ? "自选 · " + FeatureLabel(mask) + "（未上机）"
-            : baseline switch { "4.47" => "4.47 · 完整功能", "4.44" => "4.44 · 完整内容", "4.38" => "4.38 · 旧备用", _ => "未知内容" };
+            : baseline switch { "4.48" => "4.48 · 完整功能", "4.47" => "4.47 · 旧版功能", "4.44" => "4.44 · 完整内容", "4.38" => "4.38 · 旧备用", _ => "未知内容" };
     private void FeatureChange(object s, RoutedEventArgs e)
     {
         if (ready) Refresh();
@@ -24,8 +24,8 @@ public sealed partial class MainWindow
     private void SetAll(object s, RoutedEventArgs e) => AutoSwitch.IsOn = AspectSwitch.IsOn = LooksSwitch.IsOn = LensSwitch.IsOn = true;
     private void UpdateFeatures()
     {
-        MainHint.Text = "内容 4.47";
-        FeatureSummary.Text = "4.47 完整内容   ·   快门声音、v6 滤镜";
+        MainHint.Text = "内容 4.48";
+        FeatureSummary.Text = "4.48 完整内容   ·   快门声音、v6 滤镜";
         FeatureNotice.Text = "功能包不包含机内 Ultra HDR。备用包恢复 4.44 功能，不能恢复原厂系统。";
     }
     private async Task RecoveryPage()

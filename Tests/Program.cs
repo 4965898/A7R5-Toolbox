@@ -84,13 +84,13 @@ if(args.Length==2 && args[0]=="--workbench"){
     Check(Problem("4.52","4.60","4.72")==null && Problem("4.52","4.52","4.70")!=null &&
         Problem("4.52","4.60","4.60")!=null && Problem("4.52","4.97","4.99")!=null && Problem("4.96","4.97","4.98")==null,"老机自定义编号、跳号、保留编号与上限");
     var rootDir=args[1];
-    var delivery=Path.GetFullPath(Path.Combine(rootDir,"../r5_447_nohdr_NOT_FOR_DEVICE/delivery"));
+    var delivery=Path.GetFullPath(Environment.GetEnvironmentVariable("R5_TEST_STANDARD") ?? Path.Combine(rootDir,"standard"));
     var known=Directory.GetFiles(delivery,"BODYDATA.DAT",SearchOption.AllDirectories).Select(Candidate.Hash).ToHashSet();
-    Check(known.SetEquals([Candidate.Main,Candidate.Rescue]) && !known.Contains(Candidate.PriorRescue),"成品 4.47/4.48 完整读回，不把旧 4.47 当功能包");
+    Check(known.SetEquals([Candidate.Main,Candidate.Rescue]) && !known.Contains(Candidate.OldRescue) && !known.Contains(Candidate.Superseded),"成品 4.48/4.50 完整读回，拒绝同号旧备用和旧候选");
     var fake=Path.Combine(Path.GetTempPath(),"pair-fixture-"+Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(fake);
     var batchKey=new string('b',32);
-    var artifacts=new[]{new{role="main",cam="A",batch=batchKey,folder=fake,baseline="4.47",version="4.60",file="main_4.60/BODYDATA.DAT",sha256=new string('a',64)},new{role="rescue",cam="A",batch=batchKey,folder=fake,baseline="4.44",version="4.72",file="rescue_4.72/BODYDATA.DAT",sha256=new string('b',64)}};
+    var artifacts=new[]{new{role="main",cam="A",batch=batchKey,folder=fake,baseline="4.48",version="4.60",file="main_4.60/BODYDATA.DAT",sha256=new string('a',64)},new{role="rescue",cam="A",batch=batchKey,folder=fake,baseline="4.44",version="4.72",file="rescue_4.72/BODYDATA.DAT",sha256=new string('b',64)}};
     var local=System.Text.Json.JsonSerializer.SerializeToElement(artifacts).EnumerateArray().ToArray();
     void Fixture(string key)=>File.WriteAllText(Path.Combine(fake,"pair.json"),System.Text.Json.JsonSerializer.Serialize(new{batch=key,plan=new{main="4.60",rescue="4.72"},artifacts}));
     Fixture(batchKey);CardPrep.Pair(local[0],local,"A");Fixture(new string('c',32));
@@ -388,8 +388,9 @@ try
     Check(!CardPrep.CopyOrVerify(testfile,testdir,digest,true) && !CardPrep.CopyOrVerify(testfile,testdir,digest,false),"已存在一致文件不重写");
     File.WriteAllText(oncard,"untouched");
     Check(Reject(() => CardPrep.CopyOrVerify(testfile,testdir,digest,true)) && File.ReadAllText(oncard)=="untouched","已有不同文件不覆盖");
-    System.Text.Json.JsonElement P(string role="main",string baseline="4.47",string version="4.45",string status="generated") =>
+    System.Text.Json.JsonElement P(string role="main",string baseline="4.48",string version="4.45",string status="generated") =>
         System.Text.Json.JsonSerializer.SerializeToElement(new { role,baseline,version,status,folder=root,sha256=digest,bytes=754525608 });
+    Check(CardPrep.Problem(P(baseline:"4.47"),"4.44",false)!=null && Reject(()=>CardPrep.Match(P(), P(baseline:"4.47"))),"旧基线仅查阅");
     CardPrep.Match(P(),P());
     Check(CardPrep.Problem(P(),"4.44",false)==null && CardPrep.Problem(P(status:"copied"),"4.44",false)==null,"全功能包与拷贝后继续");
     Check(CardPrep.Problem(P("rescue"),"4.44",false)!=null && Reject(() => CardPrep.Match(P(),P("rescue"))),"恢复包不能混入日常更新");
@@ -404,7 +405,7 @@ try
     Check(planned.TextOf("main") == "4.45" && planned.TextOf("rescue") == "4.46", "与核心版本建议一致");
     bool rejected = false;
     var standard=await client.Call(["plan",camera,"--target","release"]);
-    Check(standard.TextOf("main")=="4.47" && standard.TextOf("rescue")=="4.48","标准编号");
+    Check(standard.TextOf("main")=="4.48" && standard.TextOf("rescue")=="4.50","标准编号");
     try { await client.Call(["plan", camera, "--target", "4.44"]); }
     catch (InvalidOperationException ex) { rejected = ex.Message.Contains("高于"); }
     Check(rejected, "核心错误显示");

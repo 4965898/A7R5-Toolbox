@@ -22,7 +22,7 @@ public sealed partial class MainWindow
                 await Visit(1);
                 BodyVersion.Text="4.46";
                 Refresh();
-                if(MainNo!="4.47" || RescueNo!="4.48")throw new Exception("Standard pair");
+                if(MainNo!="4.48" || RescueNo!="4.50")throw new Exception("Standard pair");
                 await Task.Delay(450); await SavePage("standard");
                 BodyVersion.Text="4.52"; Mode.SelectedIndex=1;
                 MainNumber.Text="4.60";BackupNumber.Text="4.72";

@@ -5,7 +5,7 @@ import json
 import re
 import sqlite3
 from pathlib import Path
-from .format import require, read_json, write_json
+from .format import REFERENCE, require, read_json, write_json
 
 
 def number(text):
@@ -23,9 +23,10 @@ def version(n):
 def plan(current, target="auto", rescue=None):
     now = number(current)
     main = (
-        now + 1 if target == "auto" else (47 if target == "release" else number(target))
+        now + 1 if target == "auto" else (number(REFERENCE["main"][0]) if target == "release" else number(target))
     )
-    backup = main + 1 if rescue is None else number(rescue)
+    default = number(REFERENCE["rescue"][0]) if target == "release" else main + 1
+    backup = default if rescue is None else number(rescue)
     require(now < main, "目标版本必须高于机身已确认版本")
     require(main < backup, "恢复版本必须高于功能版本")
     require(backup <= 98, "版本空间不足。请保留 4.99 并为恢复包留出更高版本")
@@ -228,7 +229,7 @@ class History:
                 number(row["version"])
                 require(
                     (
-                        row["baseline"] == "4.47" or re.fullmatch(r"4\.44(?:-M(?:0[0-9]|1[0-4]))?", row["baseline"])
+                        row["baseline"] in ("4.47", "4.48") or re.fullmatch(r"4\.44(?:-M(?:0[0-9]|1[0-4]))?", row["baseline"])
                         if row["role"] == "main"
                         else row["baseline"] in ("4.38", "4.44")
                     ),

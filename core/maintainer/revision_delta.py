@@ -76,7 +76,7 @@ def create(main, rescue):
                 rows.append([i,base64.b64encode(zlib.compress(mask,9)).decode("ascii")])
             edits[name]=dict(moves=moves,rows=rows)
             print(name,len(moves),len(rows))
-        path=DATA/'recipe/revision447.json'
-        path.write_text(json.dumps(dict(changed=changed,edits=edits),sort_keys=True,separators=(',',':'))+'\n','utf8')
+        path=DATA/'recipe/revision448.json'
+        path.write_bytes((json.dumps(dict(changed=changed,edits=edits),sort_keys=True,separators=(',',':'))+'\n').encode('utf-8'))
         print(path.stat().st_size,digest(path))
 if __name__=="__main__":create(*map(Path,sys.argv[1:]))

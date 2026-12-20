@@ -34,7 +34,7 @@ from .patches import targets
 
 
 def credentials(role, version, mask):
-    require(type(mask) is int and mask == 15, "4.47 仅提供完整功能组合")
+    require(type(mask) is int and mask == 15, "4.48 仅提供完整功能组合")
     return read_json(DATA / "versions.json")[role][version]
 
 
@@ -123,11 +123,11 @@ def verify(path, role, version, clear=None, n=None, mask=None):
     final = digest(path)
     original, reference = REFERENCE[role]
     if version == original:
-        require(final == reference, "标准包与实机基线不一致")
+        require(final == reference, "标准包与本次参考文件不一致")
     return dict(
         version=version,
         role=role,
-        baseline="4.47" if role == "main" else "4.44",
+        baseline="4.48" if role == "main" else "4.44",
         features=mask if role == "main" else None,
         bytes=SIZE,
         sha256=final,
@@ -151,7 +151,7 @@ def publish_directory(stage, dest):
 
 def make_pair(paths, output, plan, progress, prepublish=None):
     require(type(plan.get("features", 15)) is int and plan.get("features", 15) == 15,
-            "4.47 仅提供完整功能组合")
+            "4.48 仅提供完整功能组合")
     bundle = targets()
     progress("inputs")
     src, cr = identify(paths)
@@ -178,11 +178,11 @@ def make_pair(paths, output, plan, progress, prepublish=None):
                 info, slots = archive(f, n)
                 require((info["major"], info["minor"]) == (4, 0), "原厂基准不符")
                 mask = plan.get("features", 15) if role == "main" else 15
-                # 4.48 is the full 4.44 content under a higher display number.
+                # 4.50 is the full 4.44 content under a higher display number.
                 edits = transform(f, slots, donor, "main", bundle["main"])
                 expected = bundle["main"]["expected"]
                 if role == "main":
-                    from .revision447 import upgrade
+                    from .revision448 import upgrade
                     expected = upgrade(f, slots, expected)
                 set_header(f, version)
                 require(hashes(f, slots) == expected, "成员比对失败")

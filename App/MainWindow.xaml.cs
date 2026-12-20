@@ -23,8 +23,8 @@ public sealed partial class MainWindow : Window
     private int page = FirstInstallPreference.BuilderTab;
     private nint Handle => WindowNative.GetWindowHandle(this);
     private string NameOfCamera => Alias.Visibility == Visibility.Visible ? Alias.Text.Trim() : Camera.SelectedItem as string ?? "";
-    private string MainNo => Mode.SelectedIndex==2 ? "4.47" : Mode.SelectedIndex==1 ? MainNumber.Text.Trim() : Next(BodyVersion.Text, 1);
-    private string RescueNo => Mode.SelectedIndex==2 ? "4.48" : Mode.SelectedIndex==1 ? BackupNumber.Text.Trim() : Next(BodyVersion.Text, 2);
+    private string MainNo => Mode.SelectedIndex==2 ? Candidate.MainVersion : Mode.SelectedIndex==1 ? MainNumber.Text.Trim() : Next(BodyVersion.Text, 1);
+    private string RescueNo => Mode.SelectedIndex==2 ? Candidate.RescueVersion : Mode.SelectedIndex==1 ? BackupNumber.Text.Trim() : Next(BodyVersion.Text, 2);
     private static Visibility Show(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
     private static Brush ColorOf(string key) => (Brush)Application.Current.Resources[key];
 
@@ -189,8 +189,8 @@ public sealed partial class MainWindow : Window
         if (!files.ContainsKey(Firmware.Cr)) return "请选择 A7CR 2.01 官方固件";
         if (NameOfCamera.Length == 0) return "请为机身填写一个本地别名";
         if (active == null && profiles.ContainsKey(NameOfCamera)) return "机身别名已存在，请换一个名称或返回已有机身";
-        if (Mode.SelectedIndex==2 && VersionOk(BodyVersion.Text) && string.CompareOrdinal(BodyVersion.Text,"4.47")>=0)
-            return "已达到或超过标准编号。相同内容无需重刷。如需更高编号，请选自动递增或自定义编号。";
+        if (Mode.SelectedIndex==2 && VersionOk(BodyVersion.Text) && string.CompareOrdinal(BodyVersion.Text,Candidate.MainVersion)>=0)
+            return "当前机身编号已达到或超过标准编号。请核对原包用途，需要更新时选自动递增或自定义编号。";
         return Problem(BodyVersion.Text, MainNo, RescueNo);
     }
     private void Refresh()
@@ -202,7 +202,7 @@ public sealed partial class MainWindow : Window
         Hint.Text = reason ?? "两个原件均已核对，可以生成";
         var issue = Problem(BodyVersion.Text, MainNo, RescueNo);
         VersionNote.Text = issue != null && BodyVersion.Text.Length > 0 ? issue :
-            "功能内容 4.47，恢复内容 4.44。上方是机身将显示的编号，4.99 预留。备用包请单独保管。";
+            "功能内容 4.48，恢复内容 4.44。上方是机身将显示的编号，4.99 预留。备用包请单独保管。";
         UpdateFeatures();
         Generate.IsEnabled = !busy && reason == null;
     }
@@ -232,7 +232,7 @@ public sealed partial class MainWindow : Window
             case 7: await Home(); break;
             case 8: SoundPage(); break;
             case 9: FirmwareDesk(); break;
-            case FirstInstallPreference.BuilderTab: Header("生成固件", "4.47 完整功能   /   仅处理本地文件   /   A7CR 原件只提供素材，不能装入 A7R V。"); Refresh(); break;
+            case FirstInstallPreference.BuilderTab: Header("生成固件", "4.48 完整功能   /   仅处理本地文件   /   A7CR 原件只提供素材，不能装入 A7R V。"); Refresh(); break;
             case 4: await HistoryPage(); break;
             case 5: VerifyPage(); break;
             case 6: HelpPage(); break;

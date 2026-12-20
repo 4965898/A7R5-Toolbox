@@ -1,0 +1,3 @@
+# Hash-checked core data must round-trip byte for byte on Windows.
+/core/r5core/data/** -text
+/upstream/*.zip -text

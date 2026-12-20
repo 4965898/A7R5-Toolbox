@@ -36,7 +36,7 @@ public sealed partial class MainWindow
                 {
                     var hash=await Task.Run(()=>Candidate.Hash(file));
                     hashes.Add(hash);
-                    results.Children.Add(Note((Candidate.Describe(hash)??"与登记的四份成品均不一致")+"\n"+file+"\nSHA-256   "+hash));
+                    results.Children.Add(Note((Candidate.Describe(hash)??"与登记的成品均不一致")+"\n"+file+"\nSHA-256   "+hash));
                 }
                 done=pair?hashes.SetEquals([Candidate.Main,Candidate.Rescue]):hashes.IsSubsetOf([Candidate.Main,Candidate.Rescue]);
             }
@@ -48,10 +48,10 @@ public sealed partial class MainWindow
             Row(ActionButton("生成固件",()=>Visit(1),true),ActionButton("本地记录",()=>Visit(4)),ActionButton("首次准备与写卡",()=>Visit(0))),
             ActionButton("按用途与显示编号校验 DAT",()=>Visit(5))));
         Other.Children.Add(Card(LabelLine("标准编号    /    核对原始参考文件",14,true,0xAD4908),
-            TitleText("4.47 功能包    +    4.48 备用"),
-            Note("保留换库修正、快门声音、尺寸与水平仪修正，移除机内 Ultra HDR。备用包仅在需要时使用，不是原厂系统。"),
-            Columns(Card(TitleText("4.47    ·    功能内容 4.47"),Note("6abf8602…    /    旧的 a08de32b… 是另一批的备用包。")),
-                Card(TitleText("4.48    ·    备用内容 4.44"),Note("4cd0e757…    /    仅供备用。请勿在功能包后接着安装。"))),
+            TitleText("4.48 功能包    +    4.50 备用"),
+            Note("修复 FL2、FL3 花屏、快门声切换及画幅标记。保留 v6 滤镜，无机内 Ultra HDR。备用包仅在需要时使用，不是原厂系统。"),
+            Columns(Card(TitleText("4.48    ·    功能内容 4.48"),Note("81b13f73…    /    旧 4.48 的 4cd0e757… 是备用包，16337a74… 是旧候选。")),
+                Card(TitleText("4.50    ·    备用内容 4.44"),Note("de9f8150…    /    仅供备用。请勿在功能包后接着安装。"))),
             Row(ActionButton("核对本批目录",()=>Review(true)),ActionButton("识别单个 DAT",()=>Review(false))),
             Note("选择两个成品文件夹的共同上级目录，或选单个 DAT。仅匹配标准编号。自定义编号请用上方的 DAT 校验。"),results));
 

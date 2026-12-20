@@ -54,6 +54,7 @@ foreach ($item in 'LICENSE','THIRD_PARTY.md','使用说明.txt','TESTS.md') {
 }
 New-Item -ItemType Directory -Path (Join-Path $package 'docs') | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'docs/guide.md') -Destination (Join-Path $package 'docs')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'docs/build.md') -Destination (Join-Path $package 'docs')
 $readme = Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $PSScriptRoot 'README.md')
 $readme.Replace('](core/', '](app/R5Core/') | Set-Content -LiteralPath (Join-Path $package 'README.md') -Encoding utf8NoBOM -NoNewline
 $assets = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'App/obj/project.assets.json') -Raw | ConvertFrom-Json -AsHashtable

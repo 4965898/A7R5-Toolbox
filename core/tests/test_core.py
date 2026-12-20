@@ -22,14 +22,16 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(plan("4.96")["rescue"], "4.98")
 
     def test_release_and_custom(self):
-        self.assertEqual(plan("4.43", "release")["main"], "4.47")
+        self.assertEqual(plan("4.43", "release")["main"], "4.48")
+        self.assertEqual(plan("4.47", "release"), dict(current="4.47", main="4.48", rescue="4.50"))
+        self.assertEqual(plan("4.47")["rescue"], "4.49")
         self.assertEqual(plan("4.50", "4.63", "4.80")["rescue"], "4.80")
 
     def test_boundaries(self):
         for args in [
             ("4.97",),
             ("4.99",),
-            ("4.47", "release"),
+            ("4.48", "release"),
             ("4.44", "4.43"),
             ("4.01", "4.02", "4.02"),
             ("4.00", "4.01", "4.99"),
@@ -65,17 +67,17 @@ class VersionTests(unittest.TestCase):
 
 class ModuleTests(unittest.TestCase):
     def test_current_revision(self):
-        from r5core.revision447 import RECIPE_DIGEST, P8, P15, PART_SUM
+        from r5core.revision448 import RECIPE_DIGEST, P8, P15, PART_SUM
         from r5core.format import digest
-        path = DATA / "recipe/revision447.json"
+        path = DATA / "recipe/revision448.json"
         self.assertEqual(digest(path), RECIPE_DIGEST)
         self.assertEqual(set(read_json(path)["changed"]), {P8, P15, PART_SUM})
-        self.assertEqual(len(engine.credentials("main", "4.47", 15)), 2)
+        self.assertEqual(len(engine.credentials("main", "4.48", 15)), 2)
 
     def test_invalid_selection(self):
         for value in list(range(15))+[16, -1, True, "15", 15.0]:
             with self.assertRaises(ValueError):
-                engine.credentials("main", "4.47", value)
+                engine.credentials("main", "4.48", value)
 
 
 class LocalTests(unittest.TestCase):

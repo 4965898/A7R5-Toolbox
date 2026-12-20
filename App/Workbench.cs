@@ -66,7 +66,7 @@ public sealed partial class MainWindow
             profile.Children.Insert(2,pick);
         }
         Other.Children.Add(Card(profile));
-        Other.Children.Add(Columns(Card(LabelLine("02    固件",14,true,0xAD4908),TitleText("4.47 功能包与 4.48 备用包"),
+        Other.Children.Add(Columns(Card(LabelLine("02    固件",14,true,0xAD4908),TitleText("4.48 功能包与 4.50 备用包"),
             Note("用两份官方原件离线生成，可自定义编号。备用包恢复 4.44 功能。"),
             ActionButton("查看固件方案",()=>Visit(9))),
             Card(LabelLine("03    首次准备与更新",14,true,0xAD4908),TitleText(pending!=null||updating?"先核对上一次操作":"根据机身状态选择步骤"),

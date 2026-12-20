@@ -48,7 +48,7 @@ public sealed partial class MainWindow
         if (active != null)
             await core.Call(["plan", "--camera=" + name, "--target", main, "--rescue", rescue]);
         var content = Stack(TitleText($"{name}   ·   当前 {v}"),
-            Note($"功能包显示 {main}　内容 4.47 · 声音、v6 滤镜 · {FeatureLabel(Selection)}\n恢复包显示 {rescue}　备用，恢复 4.44 功能，不支持声音与 v6 滤镜"),
+            Note($"功能包显示 {main}　内容 4.48 · 声音、v6 滤镜 · {FeatureLabel(Selection)}\n恢复包显示 {rescue}　备用，恢复 4.44 功能，不支持声音与 v6 滤镜"),
             Note("保存位置\n" + folder),
             Note("只在电脑上生成文件，机身版本不会自动更新。原厂相机可能拒绝自定义固件，恢复包也不能保证修复无法启动的机身。"));
         if (Selection != 15) content.Children.Add(Note("自选组合仅经过电脑端校验，尚未实机验证。请勿直接上机。"));

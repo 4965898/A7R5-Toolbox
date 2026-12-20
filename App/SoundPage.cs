@@ -162,7 +162,7 @@ public sealed partial class MainWindow
             find.Text="";RefreshList();if(failed>0)Tell("有素材未导入","请展开下方任务记录核对原因。",InfoBarSeverity.Warning);
         },true);
         Other.Children.Add(Columns(Card(Split(TitleText("声音素材"),import),find,list,status,remove),Card(edit)));
-        Other.Children.Add(Card(TitleText("导出到电脑"),Note("项目 4.46、4.47 功能内容支持快门声。本版备用包的 4.44 内容不支持，请勿只看编号。"),
+        Other.Children.Add(Card(TitleText("导出到电脑"),Note("项目 4.46、4.47、4.48 功能内容支持快门声。本版备用包的 4.44 内容不支持，请勿只看编号。"),
             Split(support,Row(one,all))));
         Other.Children.Add(new Expander{Header="任务记录 · 可选中复制",HorizontalAlignment=HorizontalAlignment.Stretch,Content=journal});
         Other.Children.Add(new Expander{Header="机内启用与试听",HorizontalAlignment=HorizontalAlignment.Stretch,Content=Note(
