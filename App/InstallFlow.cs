@@ -7,6 +7,7 @@ internal sealed class InstallFlow
 {
     public string Tasks { get; }
     public InstallRuntime Runtime { get; }
+    public JsonElement? CurrentProbe {get; private set;}
     public InstallJob? LastInstall { get; private set; }
     private readonly string adapter;
 
@@ -43,6 +44,7 @@ internal sealed class InstallFlow
     public async Task<JsonElement> Run(string action, Action<string> progress, bool approved = false, string? camera = null)
     {
         if (action is not ("info" or "probe" or "install")) throw new InvalidDataException("无效操作。");
+        CurrentProbe=null;
         using var operation = Reserve();
         if (action != "info") RequireClear(camera);
         if (action == "install" && !approved)
@@ -103,6 +105,15 @@ internal sealed class InstallFlow
         }
         await process.WaitForExitAsync();
         var result = Summary(job) ?? throw new IOException("后台退出但没有最终回执。请保留任务，勿重复安装。");
+        if(action=="probe")
+        {
+            var path=Path.Combine(job,"probe.json");
+            if(File.Exists(path) && new FileInfo(path).Length<=65536 && !File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+            {
+                using var json=JsonDocument.Parse(File.ReadAllBytes(path));
+                CurrentProbe=json.RootElement.Clone();
+            }
+        }
         if (action == "install") LastInstall = InstallJob.Load(job);
         return result;
     }

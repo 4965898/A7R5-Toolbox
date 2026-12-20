@@ -33,16 +33,8 @@ from .transform import transform
 from .patches import targets
 
 
-def variant(mask):
-    require(type(mask) is int and 0 <= mask < 15, "不支持该功能组合")
-    data = read_json(DATA / "recipe" / f"option-{mask}.json")
-    require(data["mask"] == mask, "组合表不匹配")
-    return data
-
-
 def credentials(role, version, mask):
-    if role == "main" and mask != 15:
-        return variant(mask)["versions"][version]
+    require(type(mask) is int and mask == 15, "4.47 仅提供完整功能组合")
     return read_json(DATA / "versions.json")[role][version]
 
 
@@ -99,15 +91,6 @@ def verify(path, role, version, clear=None, n=None, mask=None):
         )
     if mask is None:
         mask = 15
-        if role == "main" and h.hexdigest() != credentials(role, version, 15)[0]:
-            mask = next(
-                (
-                    i
-                    for i in range(15)
-                    if credentials(role, version, i)[0] == h.hexdigest()
-                ),
-                15,
-            )
     expected, encoded = credentials(role, version, mask)
     require(
         h.hexdigest() == expected and sig == base64.b64decode(encoded),
@@ -139,16 +122,12 @@ def verify(path, role, version, clear=None, n=None, mask=None):
     )
     final = digest(path)
     original, reference = REFERENCE[role]
-    if mask != 15 and role == "main":
-        reference = variant(mask)["sha444"]
     if version == original:
         require(final == reference, "标准包与实机基线不一致")
     return dict(
         version=version,
         role=role,
-        baseline=(
-            ("4.44" if mask == 15 else f"4.44-M{mask:02}") if role == "main" else "4.38"
-        ),
+        baseline="4.47" if role == "main" else "4.44",
         features=mask if role == "main" else None,
         bytes=SIZE,
         sha256=final,
@@ -171,6 +150,8 @@ def publish_directory(stage, dest):
 
 
 def make_pair(paths, output, plan, progress, prepublish=None):
+    require(type(plan.get("features", 15)) is int and plan.get("features", 15) == 15,
+            "4.47 仅提供完整功能组合")
     bundle = targets()
     progress("inputs")
     src, cr = identify(paths)
@@ -197,17 +178,12 @@ def make_pair(paths, output, plan, progress, prepublish=None):
                 info, slots = archive(f, n)
                 require((info["major"], info["minor"]) == (4, 0), "原厂基准不符")
                 mask = plan.get("features", 15) if role == "main" else 15
-                if mask == 15:
-                    edits = transform(f, slots, donor, role, bundle[role])
-                    expected = bundle[role]["expected"]
-                else:
-                    from .features import components, selected
-                    from .format import read
-
-                    parts = components(lambda k: read(f, slots[k]), donor, bundle[role])
-                    edits = selected(f, slots, donor, mask, parts)
-                    del parts
-                    expected = variant(mask)["expected"]
+                # 4.48 is the full 4.44 content under a higher display number.
+                edits = transform(f, slots, donor, "main", bundle["main"])
+                expected = bundle["main"]["expected"]
+                if role == "main":
+                    from .revision447 import upgrade
+                    expected = upgrade(f, slots, expected)
                 set_header(f, version)
                 require(hashes(f, slots) == expected, "成员比对失败")
                 progress("pack", role)

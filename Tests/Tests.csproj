@@ -6,6 +6,9 @@
   <ImplicitUsings>enable</ImplicitUsings>
 </PropertyGroup>
 <ItemGroup>
+<Compile Include="../App/Candidate.cs" Link="Candidate.cs"/>
+<Compile Include="../App/SoundCodec.cs" Link="SoundCodec.cs"/>
+<Compile Include="../App/ConnectionEvidence.cs" Link="ConnectionEvidence.cs"/>
   <Compile Include="../App/FirstInstallPreference.cs" Link="FirstInstallPreference.cs"/>
   <Compile Include="../Setup/StudioReceipt.cs" Link="StudioReceipt.cs"/>
   <Compile Include="../Setup/WindowsStatus.cs" Link="WindowsStatus.cs"/>

@@ -8,27 +8,21 @@
      <Viewbox Width="28" Height="28"><Path Fill="#FF6900" Data="M 12 0 L 22 5.8 L 16 5.8 L 9 5.8 Z M 23 7 L 23 18 L 16.7 7 Z M 22 19 L 12 24 L 18 13.4 Z M 10.8 23.8 L 1.5 18.5 L 14 18.5 Z M 0.5 17 L 0.5 6.5 L 6.6 17 Z M 1.7 5.4 L 10.4 0.5 L 4.8 10.3 Z"/></Viewbox>
      <TextBlock FontWeight="Bold" FontSize="19" Foreground="#18181B">A7R5 Toolbox<Run Foreground="#FF6900">.</Run></TextBlock>
     </StackPanel>
-    <ListView x:Name="Nav" Grid.Column="1" SelectionMode="Single" SelectionChanged="Navigate" Height="38" ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-     <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListView.ItemsPanel>
-     <ListView.ItemContainerStyle><Style TargetType="ListViewItem"><Setter Property="MinWidth" Value="0"/><Setter Property="Margin" Value="1,1"/><Setter Property="Padding" Value="0"/><Setter Property="Template"><Setter.Value>
-      <ControlTemplate TargetType="ListViewItem">
-       <Border x:Name="Pill" CornerRadius="8" Padding="8,6">
-        <VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates">
-         <VisualState x:Name="Normal"/><VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="Pill.Background" Value="#F5F5F6"/></VisualState.Setters></VisualState>
-         <VisualState x:Name="Selected"><VisualState.Setters><Setter Target="Pill.Background" Value="#ECECEF"/></VisualState.Setters></VisualState>
-         <VisualState x:Name="PointerOverSelected"><VisualState.Setters><Setter Target="Pill.Background" Value="#ECECEF"/></VisualState.Setters></VisualState>
-        </VisualStateGroup></VisualStateManager.VisualStateGroups>
-        <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-       </Border>
-      </ControlTemplate></Setter.Value></Setter></Style></ListView.ItemContainerStyle>
-     <ListViewItem AutomationProperties.Name="首次安装"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE896;" FontSize="15"/><TextBlock Text="首次安装" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
-     <ListViewItem AutomationProperties.Name="生成固件"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE74C;" FontSize="15"/><TextBlock Text="生成固件" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
-     <ListViewItem AutomationProperties.Name="滤镜库"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE790;" FontSize="15"/><TextBlock Text="滤镜库" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
-     <ListViewItem AutomationProperties.Name="恢复引导"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE90F;" FontSize="15"/><TextBlock Text="恢复引导" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
-     <ListViewItem AutomationProperties.Name="本地记录"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE81C;" FontSize="15"/><TextBlock Text="本地记录" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
-     <ListViewItem AutomationProperties.Name="校验固件"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE73E;" FontSize="15"/><TextBlock Text="校验固件" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
-     <ListViewItem AutomationProperties.Name="帮助"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE897;" FontSize="15"/><TextBlock Text="帮助" FontWeight="SemiBold" Foreground="#36363B"/></StackPanel></ListViewItem>
+    <ListView x:Name="Nav" Visibility="Collapsed" SelectionChanged="Navigate">
+<ListViewItem Content="0"/><ListViewItem Content="1"/><ListViewItem Content="2"/><ListViewItem Content="3"/><ListViewItem Content="4"/><ListViewItem Content="5"/><ListViewItem Content="6"/><ListViewItem Content="7"/><ListViewItem Content="8"/><ListViewItem Content="9"/>
     </ListView>
+    <Grid Grid.Column="1" x:Name="TopBar">
+     <StackPanel Orientation="Horizontal" x:Name="Tabs" Spacing="5" VerticalAlignment="Center"/>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+      <Button Content="恢复引导" MinHeight="44" Click="GoRecovery" />
+      <Button Content="更多  ˅" MinHeight="44"><Button.Flyout><MenuFlyout>
+       <MenuFlyoutItem Text="首次准备与存储卡" Tag="0" Click="MorePage"/>
+       <MenuFlyoutItem Text="本地记录" Tag="4" Click="MorePage"/>
+       <MenuFlyoutItem Text="检查已有文件" Tag="5" Click="MorePage"/>
+       <MenuFlyoutItem Text="使用帮助" Tag="6" Click="MorePage"/>
+      </MenuFlyout></Button.Flyout></Button>
+     </StackPanel>
+    </Grid>
     <StackPanel x:Name="Badge" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"><FontIcon Glyph="&#xE72E;" FontSize="13" Foreground="#71717A"/><TextBlock x:Name="BuildLabel" Style="{StaticResource Note}"/></StackPanel>
    </Grid>
   </Border>
@@ -37,10 +31,10 @@
    <Grid>
     <StackPanel Spacing="4">
      <TextBlock x:Name="Heading" Text="生成固件" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
-     <TextBlock x:Name="Subheading" Text="选择两份索尼原件和需要的功能，一次生成功能包与备用恢复包。" Style="{StaticResource Note}"/>
+     <TextBlock x:Name="Subheading" Text="标准方案 · 只在电脑生成文件" Style="{StaticResource Note}"/>
     </StackPanel>
     <StackPanel x:Name="FilterActions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="9" Visibility="Collapsed"/>
-    <Button x:Name="HelpButton" Content="如何安装？" Click="Guide" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+    <Button x:Name="HelpButton" Content="首次准备与写卡" Click="Guide" HorizontalAlignment="Right" VerticalAlignment="Center"/>
    </Grid>
    <InfoBar x:Name="Notice" Grid.Row="1" Margin="0,-9,0,0" IsClosable="True" IsOpen="False"/>
    <ScrollViewer Grid.Row="2" x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -85,22 +79,22 @@
         </Grid>
         <StackPanel Grid.Column="1" Spacing="6"><Grid><TextBlock Text="机身版本" Foreground="{StaticResource Dim}" FontSize="13"/><Button x:Name="ChangeVersion" Click="CorrectVersion" HorizontalAlignment="Right" Margin="0,-5,0,-4" VerticalAlignment="Center" Padding="5,0" Background="Transparent" BorderThickness="0" AutomationProperties.Name="更正机身版本" ToolTipService.ToolTip="更正机身版本"><FontIcon Glyph="&#xE70F;" FontSize="13" Foreground="{StaticResource Teal}"/></Button></Grid><TextBox x:Name="BodyVersion" PlaceholderText="例如 4.00" MaxLength="4" TextChanging="Edited" AutomationProperties.Name="机身版本"/></StackPanel>
         <StackPanel Grid.Column="2" Spacing="6"><TextBlock Text="版本号方案" Foreground="{StaticResource Dim}" FontSize="13"/>
-         <ComboBox x:Name="Mode" SelectedIndex="0" SelectionChanged="ModeChanged" HorizontalAlignment="Stretch" AutomationProperties.Name="版本号方案">
-          <ComboBoxItem Content="自动递增"/><ComboBoxItem Content="固定 4.44 / 4.45"/><ComboBoxItem Content="自定义版本号"/>
+         <ComboBox x:Name="Mode" SelectedIndex="2" SelectionChanged="ModeChanged" HorizontalAlignment="Stretch" AutomationProperties.Name="版本号方案">
+          <ComboBoxItem Content="自动递增"/><ComboBoxItem Content="自定义编号"/><ComboBoxItem Content="标准 4.47 / 4.48"/>
          </ComboBox>
         </StackPanel>
        </Grid>
        <StackPanel Orientation="Horizontal" Spacing="10" x:Name="NewControls" Visibility="Collapsed"><HyperlinkButton Content="返回已有机身" Click="BackToCameras" Padding="0,1"/></StackPanel>
        <Grid x:Name="Manual" ColumnSpacing="14" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <TextBox x:Name="MainNumber" Header="功能包版本" MaxLength="4" TextChanging="Edited" PlaceholderText="4.45"/>
-        <TextBox x:Name="BackupNumber" Grid.Column="1" Header="恢复包版本" MaxLength="4" TextChanging="Edited" PlaceholderText="4.46"/>
+        <TextBox x:Name="MainNumber" Header="功能包显示编号 · 内容 4.47" MaxLength="4" TextChanging="Edited" PlaceholderText="4.47"/>
+        <TextBox x:Name="BackupNumber" Grid.Column="1" Header="备用包显示编号 · 恢复 4.44" MaxLength="4" TextChanging="Edited" PlaceholderText="4.48"/>
        </Grid>
        <Border CornerRadius="8" Background="#F6F6F7" Padding="14,12">
         <Grid ColumnSpacing="14"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal" Spacing="8" Grid.Column="0"><TextBlock Text="功能包" Foreground="{StaticResource Ink}" VerticalAlignment="Center" FontWeight="SemiBold"/><TextBlock x:Name="MainPreview" Text="—" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource Teal}"/><TextBlock Text="按选择生成" x:Name="MainHint" FontSize="12" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></StackPanel><Border Grid.Column="1" Background="#DFDFE2" Width="1"/><StackPanel Orientation="Horizontal" Spacing="8" Grid.Column="2"><TextBlock Text="恢复包" Foreground="{StaticResource Ink}" VerticalAlignment="Center" FontWeight="SemiBold"/><TextBlock x:Name="RescuePreview" Text="—" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource Teal}"/><TextBlock Text="基于 4.38" x:Name="RescueHint" FontSize="12" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" Grid.Column="0"><TextBlock Text="功能包" Foreground="{StaticResource Ink}" VerticalAlignment="Center" FontWeight="SemiBold"/><TextBlock x:Name="MainPreview" Text="—" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource Teal}"/><TextBlock Text="内容 4.47" x:Name="MainHint" FontSize="12" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></StackPanel><Border Grid.Column="1" Background="#DFDFE2" Width="1"/><StackPanel Orientation="Horizontal" Spacing="8" Grid.Column="2"><TextBlock Text="恢复包" Foreground="{StaticResource Ink}" VerticalAlignment="Center" FontWeight="SemiBold"/><TextBlock x:Name="RescuePreview" Text="—" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource Teal}"/><TextBlock Text="恢复 4.44" x:Name="RescueHint" FontSize="12" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></StackPanel>
         </Grid>
        </Border>
-       <TextBlock x:Name="VersionNote" Style="{StaticResource Note}" Text="恢复包的内容固定，不随勾选项变化。"/>
+       <TextBlock x:Name="VersionNote" Style="{StaticResource Note}" Text="恢复包的内容固定，仅用于备用。"/>
       </StackPanel></Border>
       <Border Style="{StaticResource Card}">
        <StackPanel Spacing="10"><StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center"><TextBlock Style="{StaticResource Section}" Text="保存到电脑"/></StackPanel>
@@ -114,29 +108,29 @@
      </StackPanel>
       <Border Grid.Column="1" x:Name="FeaturePanel" Style="{StaticResource Card}" VerticalAlignment="Stretch">
        <StackPanel Spacing="10">
-        <Grid><TextBlock Text="选装功能" Style="{StaticResource Section}"/><HyperlinkButton Content="恢复默认" Click="SetAll" HorizontalAlignment="Right" Padding="5,2"/></Grid>
+        <Grid><TextBlock Text="标准方案 · 全部功能" Style="{StaticResource Section}"/><HyperlinkButton Visibility="Collapsed" Content="恢复默认" Click="SetAll" HorizontalAlignment="Right" Padding="5,2"/></Grid>
         <Grid ColumnSpacing="12" Padding="0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
          <Border Background="#F5F5F6" Width="37" Height="37" CornerRadius="9"><FontIcon Glyph="&#xE8B3;" Foreground="#47474D" FontSize="18"/></Border>
          <StackPanel Grid.Column="1" Spacing="4"><TextBlock FontWeight="SemiBold" FontSize="15" Foreground="#18181B" Text="Auto 自动识别"/><TextBlock Text="自动选择人、鸟、动物等主体。" Style="{StaticResource Note}"/></StackPanel>
-         <ToggleSwitch Grid.Column="2" MinWidth="0" Width="46" x:Name="AutoSwitch" OnContent="" OffContent="" IsOn="True" Toggled="FeatureChange" AutomationProperties.Name="Auto 自动识别" VerticalAlignment="Center"/>
+         <FontIcon Grid.Column="2" Glyph="&#xE73E;" Foreground="#10745E" FontSize="16"/><ToggleSwitch Visibility="Collapsed" Grid.Column="2" MinWidth="0" Width="46" x:Name="AutoSwitch" OnContent="" OffContent="" IsOn="True" Toggled="FeatureChange" AutomationProperties.Name="Auto 自动识别" VerticalAlignment="Center"/>
         </Grid>
         <Border Height="1" Background="#EFEFF1"/>
         <Grid ColumnSpacing="12" Padding="0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
          <Border Background="#F5F5F6" Width="37" Height="37" CornerRadius="9"><FontIcon Glyph="&#xE7A8;" Foreground="#47474D" FontSize="18"/></Border>
          <StackPanel Grid.Column="1" Spacing="4"><TextBlock FontWeight="SemiBold" FontSize="15" Foreground="#18181B" Text="扩展画幅"/><TextBlock Text="新增宽画幅、取景网格与回放标记。" Style="{StaticResource Note}"/></StackPanel>
-         <ToggleSwitch Grid.Column="2" MinWidth="0" Width="46" x:Name="AspectSwitch" OnContent="" OffContent="" IsOn="True" Toggled="FeatureChange" AutomationProperties.Name="扩展画幅" VerticalAlignment="Center"/>
+         <FontIcon Grid.Column="2" Glyph="&#xE73E;" Foreground="#10745E" FontSize="16"/><ToggleSwitch Visibility="Collapsed" Grid.Column="2" MinWidth="0" Width="46" x:Name="AspectSwitch" OnContent="" OffContent="" IsOn="True" Toggled="FeatureChange" AutomationProperties.Name="扩展画幅" VerticalAlignment="Center"/>
         </Grid>
         <Border Height="1" Background="#EFEFF1"/>
         <Grid ColumnSpacing="12" Padding="0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
          <Border Background="#F5F5F6" Width="37" Height="37" CornerRadius="9"><FontIcon Glyph="&#xE790;" Foreground="#47474D" FontSize="18"/></Border>
          <StackPanel Grid.Column="1" Spacing="4"><TextBlock FontWeight="SemiBold" FontSize="15" Foreground="#18181B" Text="自定义滤镜"/><TextBlock Text="在滤镜库中编排 F01 至 F24。" Style="{StaticResource Note}"/></StackPanel>
-         <ToggleSwitch Grid.Column="2" MinWidth="0" Width="46" x:Name="LooksSwitch" OnContent="" OffContent="" IsOn="True" Toggled="FeatureChange" AutomationProperties.Name="自定义滤镜" VerticalAlignment="Center"/>
+         <FontIcon Grid.Column="2" Glyph="&#xE73E;" Foreground="#10745E" FontSize="16"/><ToggleSwitch Visibility="Collapsed" Grid.Column="2" MinWidth="0" Width="46" x:Name="LooksSwitch" OnContent="" OffContent="" IsOn="True" Toggled="FeatureChange" AutomationProperties.Name="自定义滤镜" VerticalAlignment="Center"/>
         </Grid>
         <Border Height="1" Background="#EFEFF1"/>
         <Grid ColumnSpacing="12" Padding="0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
          <Border Background="#F5F5F6" Width="37" Height="37" CornerRadius="9"><FontIcon Glyph="&#xE722;" Foreground="#47474D" FontSize="18"/></Border>
          <StackPanel Grid.Column="1" Spacing="4"><TextBlock FontWeight="SemiBold" FontSize="15" Foreground="#18181B" Text="A 口对焦"/><TextBlock Text="为支持的转接镜头扩展自动对焦。" Style="{StaticResource Note}"/></StackPanel>
-         <ToggleSwitch Grid.Column="2" MinWidth="0" Width="46" x:Name="LensSwitch" OnContent="" OffContent="" IsOn="True" Toggled="FeatureChange" AutomationProperties.Name="A 口对焦" VerticalAlignment="Center"/>
+         <FontIcon Grid.Column="2" Glyph="&#xE73E;" Foreground="#10745E" FontSize="16"/><ToggleSwitch Visibility="Collapsed" Grid.Column="2" MinWidth="0" Width="46" x:Name="LensSwitch" OnContent="" OffContent="" IsOn="True" Toggled="FeatureChange" AutomationProperties.Name="A 口对焦" VerticalAlignment="Center"/>
         </Grid>
         <Border Height="1" Background="#EFEFF1"/>
         <StackPanel Spacing="5" Margin="0,4,0,0">

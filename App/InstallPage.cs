@@ -46,8 +46,15 @@ public sealed partial class MainWindow
 #endif
         var content = Stack();
         var choice = InstallPreference.Read();
-        string recorded = choice?.Partition1Prepared switch { true => "已完成", false => "还没完成", _ => "尚未确认" };
-        Other.Children.Add(Card(Row(TitleText("首次准备状态"), Note("本机记录  ·  " + recorded), ActionButton("更正状态", CorrectFirstInstall))));
+        string recorded = choice?.Guidance switch
+        {
+            FirstInstallPreference.Completed => "已完成首次安装",
+            FirstInstallPreference.NotDone => "尚未进行首次安装",
+            FirstInstallPreference.Unsure => "不确定",
+            FirstInstallPreference.Skipped => "暂时跳过",
+            _ => choice?.Partition1Prepared switch { true => "已完成（旧版记录）", false => "还没完成（旧版记录）", _ => "尚未确认" }
+        };
+        Other.Children.Add(Card(Row(TitleText("首次安装引导"), Note("用户自述  ·  " + recorded), ActionButton("更改选择", CorrectFirstInstall))));
         Other.Children.Add(Card(Row(TitleText("机身状态"), mode, ActionButton("检查说明", async () =>
             {
                 await Dialog("首次安装说明", Stack(
@@ -80,7 +87,7 @@ public sealed partial class MainWindow
             var bundled = InstallRuntime.BundledArchive(AppContext.BaseDirectory);
             var tasks = Stack();
             var nativeText = Note(flow.Runtime.Installed ? "组件已在本机。使用前会核对完整性。" :
-                bundled != null ? (flow.Runtime.Exists ? "组件不完整，可用随包副本修复。" : "正在准备随包组件，不需要联网。") :
+                bundled != null ? (flow.Runtime.Exists ? "组件不完整，可用随包副本修复。" : "可直接使用随包组件，无需联网。") :
                 flow.Runtime.Exists ? "组件不完整。请导入原版 ZIP 修复，已有任务和备份会保留。" :
                 "获取一次组件后，可离线完成后续操作。也可导入大葱 v1.0 原版 ZIP。");
             var nativeStatus = Tag("");
@@ -89,9 +96,20 @@ public sealed partial class MainWindow
             var stage = new ProgressBar { IsIndeterminate = true, Visibility = Visibility.Collapsed };
             bool connected = false;
             Button install = null!;
+            var pictures=Stack();
+            var evidence=Note("尚未检查。机身连接有变化时请重新检查。");
+            var freshness=new DispatcherTimer{Interval=TimeSpan.FromMinutes(2)};
+            void ResetEvidence()
+            {
+                freshness.Stop();
+                connected=install.IsEnabled=false;
+                install.Visibility=Visibility.Collapsed;
+                Illustrate(pictures,false);
+                evidence.Text="未保留连接状态。请重新检查。";
+            }
             async Task SelfCheck()
             {
-                install.IsEnabled = connected = verified = false;
+                ResetEvidence(); verified=false;
                 try
                 {
                     nativeText.Text = "正在检查本机运行组件…";
@@ -123,7 +141,7 @@ public sealed partial class MainWindow
                 bool repair = flow.Runtime.Exists;
                 if (repair && await Dialog("修复运行组件", "先验证新副本，再切换使用。旧组件目录会单独保留，不改动本机备份和安装记录。", "修复") != ContentDialogResult.Primary) return;
                 stage.Visibility = Visibility.Visible;
-                install.IsEnabled = connected = verified = false;
+                ResetEvidence(); verified=false;
                 try
                 {
                     await flow.Runtime.Acquire(zip, new Progress<int>(n => { if (!verified) nativeText.Text = $"正在获取组件   {n}%"; }), CancellationToken.None, repair);
@@ -163,7 +181,7 @@ public sealed partial class MainWindow
             install = ActionButton("备份并完成首次准备", async () =>
             {
                 flow.RequireClear(active);
-                if (active != null && profiles[active] != "4.00")
+                if (active == null || profiles[active] != "4.00")
                     throw new InvalidDataException("当前本地记录并非原厂 4.00。请核对所选机身，已兼容机身可选择日常卡刷。");
                 if (!flow.Runtime.Installed || !connected || broken) throw new InvalidDataException("先获取组件并检查连接。");
                 if (await Dialog("确认首次安装准备", Stack(TitleText((active ?? "未关联机身") + "   ·   原厂 4.00"),
@@ -171,7 +189,8 @@ public sealed partial class MainWindow
                     Note("将先备份约 24 MB 的更新器，再修改其中 258 个扇区并完整读回。准备完成后可安装我们的卡刷包。后续索尼官方更新可能需要恢复原厂更新器。"),
                     Note("过程中断或失败可能导致更新器损坏，需要 RP2040 等额外恢复手段。Windows 将请求管理员权限。"),
                     Note("备份与日志保存在本机，可在下方打开任务目录。")), "确认并开始") != ContentDialogResult.Primary) return;
-                connected = install.IsEnabled = false;
+                if(!connected || flow.Blocked(active)) throw new InvalidDataException("本次检查已过期，请重新检查。");
+                ResetEvidence();
                 proceed.Children.Clear();
                 ((TextBlock)live.Child).Text = "进行中";
                 try
@@ -199,11 +218,14 @@ public sealed partial class MainWindow
                 { ((TextBlock)live.Child).Text = "未核实"; installText.Text = "请保留连接、供电与任务。检查结果后再决定下一步。"; throw; }
                 finally { ShowTasks(tasks, flow); }
             }, true);
-            var probe = ActionButton("检查相机连接", async () =>
+            freshness.Tick+=(_,_)=>{ResetEvidence(); ((TextBlock)live.Child).Text="结果已过期";installText.Text="请重新检查当前连接。";};
+            pictures.Unloaded+=(_,_)=>freshness.Stop();
+            async Task CheckNow()
             {
-                connected = install.IsEnabled = false;
+                ResetEvidence();
                 proceed.Children.Clear();
                 flow.RequireClear(active);
+                if(!verified && flow.Runtime.Installed && !broken) await SelfCheck();
                 if (broken) throw new InvalidDataException("请先修复安装组件。");
                 ((TextBlock)live.Child).Text = "检查中";
                 if (!flow.Runtime.Installed)
@@ -211,22 +233,29 @@ public sealed partial class MainWindow
                 try
                 {
                     var result = await flow.Run("probe", s => installText.Text = s, camera:active);
-                    connected = result.TextOf("state") == "ready";
-                    ((TextBlock)live.Child).Text = connected ? "连接就绪" : "尚未就绪";
-                    installText.Text = connected ? "USB 接口检查通过。备份时还需核对机身文件。" : result.TextOf("message");
-                    install.IsEnabled = connected && !flow.Blocked(active);
+                    var check=ConnectionEvidence.Inspect(flow.CurrentProbe,result.TextOf("state"),ReadNodeService);
+                    bool clear=!flow.Blocked(active);
+                    connected = check.Ready && clear;
+                    ((TextBlock)live.Child).Text=check.Status;
+                    evidence.Text=$"{DateTime.Now:HH:mm:ss}   ·   {check.Evidence}";
+                    bool stock=active!=null && profiles[active]=="4.00";
+                    installText.Text=!stock?"请先在本地记录中选择实际为原厂 4.00 的机身。":!clear?"请先核对未完成的任务。":check.Status;
+                    install.IsEnabled = connected && stock;
+                    install.Visibility=Show(install.IsEnabled);
+                    bool guide=stock && clear && check.Guide && !flow.Interrupted;
+                    Illustrate(pictures,guide);
+                    if(guide)pictures.Children.Add(ActionButton("已返回，重新检查连接",CheckNow,true));
+                    if(connected||guide) freshness.Start();
                 }
-                catch { ((TextBlock)live.Child).Text = "检查失败"; installText.Text = "请确认 USB 模式、数据线和 WinUSB 驱动。"; throw; }
-            });
-            install.IsEnabled = false;
-            content.Children.Add(Card(Panel(LabelRow("\uE722", "原厂 4.00 首次安装准备"), live), Note("本地机身    " + (active ?? "未关联") + "    ·    可在「本地记录」中选择机身"), installText, proceed, Row(probe, install, ActionButton("驱动帮助", async () =>
-                {
-                    await Dialog("相机连接与 WinUSB", Stack(
-                        Note("只连接一台 A7R V，机身 USB 连接模式选海量存储器。若当前驱动无法通信，可用 Zadig 为这台相机绑定 WinUSB。"),
-                        Note("在 Zadig 中核对选中项确实是相机，勿选键盘、鼠标、读卡器或其他 USB 设备。完成后回到本页重新检查。"),
-                        new HyperlinkButton {Content="Zadig 官方下载与说明 ↗", NavigateUri=new Uri("https://zadig.akeo.ie/")}));
-                })),
-                Note("USB 检查只确认连接。若备份读取预加载配置出现 0x10000006，主机会只记为原因未知，随后只尝试要求机内真实 open()==ENOENT 的缺失专用备份模板；本地副本保存成功后才记录配置状态，清理、任务完成和连接恢复分别记录，其他结果仍停止。若更新器整分区前像与内置参考值不同，会先在主机端核对关键文件、符号和校验清单，再从这台相机自己的备份生成目标；该逐设备路径目前仅覆盖缺失预加载的正常非强制安装。这些路径尚未实机验收，失败时请保留现场，到下方查看步骤，勿重复安装。"),
+                catch { ResetEvidence(); ((TextBlock)live.Child).Text = "检查失败"; installText.Text = "请检查 USB 模式和数据线，只连接一台机身。请勿试换驱动。"; throw; }
+            }
+            ResetEvidence();
+            var probe=ActionButton("只读检查相机连接",CheckNow,true);
+            probe.IsEnabled=pending==null;
+            install.Content="备份并首次准备 · 写入机身";
+            content.Children.Add(Card(Panel(LabelRow("\uE722", "原厂 4.00 首次安装准备"), live), Note("本地机身    " + (active ?? "未关联") + "    ·    更换机身或重连后，请重新检查"), installText,evidence, proceed, Row(probe,install),pictures,
+                new Expander { Header="查看备份与异常处理说明",HorizontalAlignment=HorizontalAlignment.Stretch,Content=
+                Note("USB 检查只确认连接。若备份读取预加载配置出现 0x10000006，主机会只记为原因未知，随后只尝试要求机内真实 open()==ENOENT 的缺失专用备份模板；本地副本保存成功后才记录配置状态，清理、任务完成和连接恢复分别记录，其他结果仍停止。若更新器整分区前像与内置参考值不同，会先在主机端核对关键文件、符号和校验清单，再从这台相机自己的备份生成目标；该逐设备路径目前仅覆盖缺失预加载的正常非强制安装。这些路径尚未实机验收，失败时请保留现场，到下方查看步骤，勿重复安装。") },
                 ActionButton("查看本机安装任务", async () =>
                 {
                     if (!Directory.Exists(flow.Tasks)) { await Dialog("还没有安装任务","首次检查或安装后会在本机保存结果。"); return; }
@@ -314,8 +343,7 @@ public sealed partial class MainWindow
                 Row(ActionButton("核对功能包", () => Visit(5)), ActionButton("查看本地记录", () => Visit(4)),
                     ActionButton("更新中断或黑屏", () => Visit(3)))));
             // Local preparation only. Never probe a device or start a download on navigation.
-            if (bundled != null && !flow.Runtime.Exists)
-                await Acquire(false);
+            await Task.CompletedTask;
         }
         mode.SelectionChanged += async (_, _) =>
         {
@@ -391,6 +419,8 @@ public sealed partial class MainWindow
                     ActionButton("恢复引导", () => Visit(3))));
                 return;
             }
+            try {LocalFolder(main.TextOf("folder"));CardPrep.Pair(main,all,camera);}
+            catch(Exception ex){detail.Children.Add(Note("无法核对该批次，暂停写卡。"+ex.Message));return;}
             string source = Path.Combine(main.TextOf("folder"), "main_" + target, "BODYDATA.DAT");
             detail.Children.Add(Note($"只取 main_{target} 中的 BODYDATA.DAT。恢复包留在电脑上。不能用 A7CR 原件或接着装备用包。"));
             var status = Note("先备份卡内照片。请使用在该机格式化过的存储卡和读卡器。工具箱不会格式化、删除或覆盖文件。");
@@ -418,7 +448,7 @@ public sealed partial class MainWindow
             async Task CheckCard(bool allowCopy)
             {
                 if (await SelectFolder() is not string root) return;
-                string label = CardPrep.CheckDrive(root);
+                string label = CardPrep.CheckDrive(root);uint serial=CardPrep.Volume(root);
                 if (allowCopy && await Dialog("确认准备存储卡", Stack(TitleText(label), Note($"{camera}   ·   {current} → {target}\n仅在兼容环境下使用。请确认盘符是读卡器，而非 USB 连接的相机。"),
                     Note("只将本批全功能包写到根目录。已有同名文件时只核对，不覆盖。自定义固件可能导致机身无法启动。")), "核对并复制") != ContentDialogResult.Primary) return;
                 try
@@ -433,10 +463,12 @@ public sealed partial class MainWindow
                     status.Text = "正在核对电脑上的功能包与本次记录…";
                     var verified = await core.Call(["verify", source, "--role", "main", "--version", target]);
                     CardPrep.Match(main, verified);
+                    CardPrep.Pair(main,latest.GetProperty("packages").EnumerateArray().ToArray(),camera);
                     flow.RequireClear(camera);
-                    if (CardPrep.CheckDrive(root) != label) throw new IOException("存储卡发生变化，请重新选择。");
+                    if (CardPrep.Volume(root)!=serial || CardPrep.CheckDrive(root) != label) throw new IOException("存储卡发生变化，请重新选择。");
                     status.Text = allowCopy ? "正在准备卡并读回。请勿拔卡…" : "正在读取卡根目录中的文件…";
                     bool wrote = await Task.Run(() => CardPrep.CopyOrVerify(source, root, main.TextOf("sha256"), allowCopy));
+                    if(CardPrep.Volume(root)!=serial)throw new IOException("卷已变化，暂停后续步骤。");
                     if (main.TextOf("status") == "generated")
                         await core.Call(["record", "--camera=" + camera, "--role", "main", "--batch", batch, "--status", "copied"]);
                     status.Text = (wrote ? "已复制并读回" : "卡上已有相同文件，核对通过") + $"   ·   功能包 {target}   ·   机身版本尚未更新。";

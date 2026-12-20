@@ -28,7 +28,28 @@ for (int i = 0; i < Filters.Items.Length; i++)
         if (!Filters.Unpack(data).SequenceEqual(slots)) throw new Exception("槽位异常");
     }
 }
-Check(Filters.Items.Length == 168, "168 种配方的首尾槽和 144 个单槽原件");
+Check(Filters.Items.Length == 407, "407 个新旧配方首尾槽与原始单槽读回");
+int compared=0;
+for(int i=0;i<Filters.Items.Length;i++)
+{
+    if(Filters.Items[i].V6 is not string hash) continue;
+    var one=Enumerable.Repeat(-1,24).ToArray();one[0]=i;
+    var b6=Filters.Pack(one,6,new(){{Filters.Keys[i],Filters.Pt()}});
+    if(Hash(b6)!=hash || !Filters.Unpack(b6).SequenceEqual(one))throw new Exception("v6 单槽不符 "+i);
+    compared++;
+}
+Check(compared==250,"248 个 REA 单槽与 2 个 HNCS 重拟合单槽完全一致");
+var updated=Filters.Sync(Filters.Defaults(),new());
+Check(updated.Changed==19 && updated.Settings.Count==19 && Hash(Filters.Pack(updated.Slots,6,updated.Settings))=="2e9d6c7cfdff025d49aadcbf74ff81b6937a0dbcf251add1927a8bdd907abe3e","精选同步与 REA 编码器一致");
+var manualExt=new Dictionary<string,byte[]> {{Filters.Keys[0],new byte[28]}};
+var keep=Filters.Sync(Filters.Defaults(),manualExt);
+Check(keep.Preserved==1 && keep.Settings[Filters.Keys[keep.Slots[0]]][0]==0 && manualExt.Count==1,"显式模式 0 不被覆盖，原设置不变");
+Check(Filters.Sync(keep.Slots,keep.Settings).Changed==0,"重复同步不再改写");
+var collision=Filters.Defaults();collision[1]=updated.Slots[0];
+try{Filters.Sync(collision,new());throw new Exception("未拦截重复");}catch(InvalidDataException){}
+var hassel=Filters.Defaults();hassel[22]=166;hassel[23]=167;
+var fitted=Filters.Sync(hassel,new());
+Check(Hash(Filters.Pack(fitted.Slots,6,fitted.Settings))=="965cb8eb6a1223a58c466c8f68716de2f5f04d0231dcf2acefdfc4c8b4136e84","哈苏 F23 / F24 与独立输出一致");
 original[112] ^= 1;
 try { Filters.Unpack(original); throw new Exception("接收了损坏文件"); } catch (InvalidDataException) { }
 var board = new FilterBoard();
@@ -58,7 +79,56 @@ var dup = Filters.Defaults(); dup[10] = dup[0]; board.Set(dup);
 Check(board.Duplicates == 1, "识别重复");
 try { Filters.Pack(dup); throw new Exception("重复导出"); } catch (InvalidDataException) { }
 board.Dedupe(); Check(board.Slots[10] == -1 && board.Slots[0] == 0, "去重保留最先位置");
-Check(Filters.Items.All(i => Preset.Brands.Contains(i.Brand) && i.Title.Length > 0) && Filters.Items[0].Matches(["Fuji", "万能"]) && Filters.Items.Count(i => i.Matches(["Hasselblad"])) == 2, "七品牌与多关键词检索");
+Check(Filters.Items.All(i => Preset.Brands.Contains(i.Brand) && i.Title.Length > 0) && Filters.Items[0].Matches(["Fuji", "万能"]) && Filters.Items.Count(i => i.Matches(["Hasselblad"])) == 4, "品牌与多关键词检索");
+if(args.Length==2 && args[0]=="--workbench"){
+    Check(Problem("4.52","4.60","4.72")==null && Problem("4.52","4.52","4.70")!=null &&
+        Problem("4.52","4.60","4.60")!=null && Problem("4.52","4.97","4.99")!=null && Problem("4.96","4.97","4.98")==null,"老机自定义编号、跳号、保留编号与上限");
+    var rootDir=args[1];
+    var delivery=Path.GetFullPath(Path.Combine(rootDir,"../r5_447_nohdr_NOT_FOR_DEVICE/delivery"));
+    var known=Directory.GetFiles(delivery,"BODYDATA.DAT",SearchOption.AllDirectories).Select(Candidate.Hash).ToHashSet();
+    Check(known.SetEquals([Candidate.Main,Candidate.Rescue]) && !known.Contains(Candidate.PriorRescue),"成品 4.47/4.48 完整读回，不把旧 4.47 当功能包");
+    var fake=Path.Combine(Path.GetTempPath(),"pair-fixture-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(fake);
+    var batchKey=new string('b',32);
+    var artifacts=new[]{new{role="main",cam="A",batch=batchKey,folder=fake,baseline="4.47",version="4.60",file="main_4.60/BODYDATA.DAT",sha256=new string('a',64)},new{role="rescue",cam="A",batch=batchKey,folder=fake,baseline="4.44",version="4.72",file="rescue_4.72/BODYDATA.DAT",sha256=new string('b',64)}};
+    var local=System.Text.Json.JsonSerializer.SerializeToElement(artifacts).EnumerateArray().ToArray();
+    void Fixture(string key)=>File.WriteAllText(Path.Combine(fake,"pair.json"),System.Text.Json.JsonSerializer.Serialize(new{batch=key,plan=new{main="4.60",rescue="4.72"},artifacts}));
+    Fixture(batchKey);CardPrep.Pair(local[0],local,"A");Fixture(new string('c',32));
+    try{CardPrep.Pair(local[0],local,"A");throw new Exception();}catch(InvalidDataException){}
+    Fixture(batchKey);try{CardPrep.Pair(local[0],local,"B");throw new Exception();}catch(InvalidDataException){}
+    Check(true,"自定义编号配对，错批次、错机身均拒绝");
+    var catalog=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(rootDir,"catalog-check.json"))).RootElement;
+    Check(Filters.Keys.Distinct().Count()==407,"配方 ID 唯一");
+    foreach(var row in catalog.GetProperty("banks").EnumerateArray()){
+        int at=row.GetProperty("start_index").GetInt32();var slots=Enumerable.Range(at,24).ToArray();
+        var encoded=Filters.Pack(slots,6);var unpack=Filters.ReadBank(encoded,out var version,out var extra);
+        Check(Hash(encoded)==row.GetProperty("v6_neutral_sha256").GetString() && Filters.Pack(unpack,version,extra).SequenceEqual(encoded),"中性 v6 逐字节往返 "+at);
+    }
+    var ext=new Dictionary<string,byte[]>();var x=new byte[28];x[0]=2;x[3]=2;x[5]=12;x[7]=4;x[8]=19;x[9]=1;x[13]=1;ext[Filters.Keys[0]]=x;
+    var y=new byte[28];y[0]=1;y[8]=192;y[15]=3;y[16]=2;ext[Filters.Keys[23]]=y;
+    var tuned=Filters.Pack(Filters.Defaults(),6,ext);
+    var restored=Filters.ReadBank(tuned,out var v,out var extra2);
+    Check(Hash(tuned)=="ccd232490a5c59bb567c54a6cf6b39a4662a5cc532e63f2c68e6d84c21b7120b" && Filters.Pack(restored,v,extra2).SequenceEqual(tuned),"非中性 v6 精确复现");
+    x[27]=1;try{Filters.ValidateExtension(x);throw new Exception();}catch(InvalidDataException){}
+    foreach(var file in Directory.GetFiles(Path.Combine(rootDir,"Sounds","R5S"),"*.R5S")){
+        var b=File.ReadAllBytes(file);var c=SoundClip.Read(Path.GetFileName(file),b);
+        if(!c.Encode().SequenceEqual(b))throw new Exception("原件不符");
+        if(c.Name.StartsWith("KM")){
+            var src=File.ReadAllBytes(Path.Combine(rootDir,"sources","KM","KM-"+int.Parse(c.Name.Substring(2,2))+".wav"));
+            var audio=SoundClip.Read("source.wav",src);
+            if(!audio.Encode().SequenceEqual(b))throw new Exception("编码不符 "+c.Name);
+        }
+        c.End/=2;var cut=c.Encode();SoundClip.Read("cut.R5S",cut);
+        cut[^1]^=1;try{SoundClip.Read("bad.R5S",cut);throw new Exception();}catch(InvalidDataException){}
+    }
+    Check(true,"35 个 R5S 十档校验、剪裁和损坏拒绝，23 份 WAV 对照");
+    var p=new Dictionary<string,object?>{{"present",true},{"kind","ordinary"},{"model","ILCE-7RM5"},{"observed_product","ILCE-7RM5"},{"pid",3594},{"instance",@"USB\VID_054C&PID_0E0A\TEST"},{"drivers",new[]{"USBSTOR"}},{"interface",null},{"expected_interface",new{number=0}},{"driver_ready",false},{"driver_error","fixture"}};
+    ConnectionEvidence See(string svc="USBSTOR",string state="not-ready")=>ConnectionEvidence.Inspect(System.Text.Json.JsonSerializer.SerializeToElement(p),state,_=>svc);
+    Check(See().Guide && !See("WINUSB").Guide && !See("usbccgp").Guide && !See("USBSTOR","ready").Guide,"Zadig 仅已核实存储驱动");
+    p["driver_ready"]=true;p["interface"]=p["expected_interface"];Check(See("WINUSB","ready").Ready && !See("WINUSB","ready").Guide,"已就绪不推荐替换");
+    p["instance"]=@"USB\VID_054C&PID_0E0A&MI_00\TEST";Check(!See("WINUSB","ready").Ready&&!See().Guide,"复合节点停止");
+    return;
+}
 if (args.Length == 0) return;
 if (args.Length == 2 && args[0] == "--test-operation")
 {
@@ -318,7 +388,7 @@ try
     Check(!CardPrep.CopyOrVerify(testfile,testdir,digest,true) && !CardPrep.CopyOrVerify(testfile,testdir,digest,false),"已存在一致文件不重写");
     File.WriteAllText(oncard,"untouched");
     Check(Reject(() => CardPrep.CopyOrVerify(testfile,testdir,digest,true)) && File.ReadAllText(oncard)=="untouched","已有不同文件不覆盖");
-    System.Text.Json.JsonElement P(string role="main",string baseline="4.44",string version="4.45",string status="generated") =>
+    System.Text.Json.JsonElement P(string role="main",string baseline="4.47",string version="4.45",string status="generated") =>
         System.Text.Json.JsonSerializer.SerializeToElement(new { role,baseline,version,status,folder=root,sha256=digest,bytes=754525608 });
     CardPrep.Match(P(),P());
     Check(CardPrep.Problem(P(),"4.44",false)==null && CardPrep.Problem(P(status:"copied"),"4.44",false)==null,"全功能包与拷贝后继续");
@@ -333,7 +403,9 @@ try
     var planned = await client.Call(["plan", camera, "--target", "auto"]);
     Check(planned.TextOf("main") == "4.45" && planned.TextOf("rescue") == "4.46", "与核心版本建议一致");
     bool rejected = false;
-    try { await client.Call(["plan", camera, "--target", "release"]); }
+    var standard=await client.Call(["plan",camera,"--target","release"]);
+    Check(standard.TextOf("main")=="4.47" && standard.TextOf("rescue")=="4.48","标准编号");
+    try { await client.Call(["plan", camera, "--target", "4.44"]); }
     catch (InvalidOperationException ex) { rejected = ex.Message.Contains("高于"); }
     Check(rejected, "核心错误显示");
     string signal = Path.Combine(root, "stop");

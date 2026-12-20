@@ -22,14 +22,14 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(plan("4.96")["rescue"], "4.98")
 
     def test_release_and_custom(self):
-        self.assertEqual(plan("4.43", "release")["main"], "4.44")
+        self.assertEqual(plan("4.43", "release")["main"], "4.47")
         self.assertEqual(plan("4.50", "4.63", "4.80")["rescue"], "4.80")
 
     def test_boundaries(self):
         for args in [
             ("4.97",),
             ("4.99",),
-            ("4.44", "release"),
+            ("4.47", "release"),
             ("4.44", "4.43"),
             ("4.01", "4.02", "4.02"),
             ("4.00", "4.01", "4.99"),
@@ -64,29 +64,18 @@ class VersionTests(unittest.TestCase):
 
 
 class ModuleTests(unittest.TestCase):
-    def test_variants(self):
-        key = serialization.load_pem_public_key(PUBLIC.read_bytes())
-        distinct = set()
-        for mask in range(15):
-            option = engine.variant(mask)
-            self.assertEqual(147, len(option["expected"]))
-            self.assertEqual(
-                {f"4.{n:02}" for n in range(1, 98)}, set(option["versions"])
-            )
-            for digest, signature in option["versions"].values():
-                key.verify(
-                    base64.b64decode(signature),
-                    bytes.fromhex(digest),
-                    padding.PKCS1v15(),
-                    utils.Prehashed(hashes.SHA256()),
-                )
-                distinct.add(digest)
-        self.assertEqual(15 * 97, len(distinct))
+    def test_current_revision(self):
+        from r5core.revision447 import RECIPE_DIGEST, P8, P15, PART_SUM
+        from r5core.format import digest
+        path = DATA / "recipe/revision447.json"
+        self.assertEqual(digest(path), RECIPE_DIGEST)
+        self.assertEqual(set(read_json(path)["changed"]), {P8, P15, PART_SUM})
+        self.assertEqual(len(engine.credentials("main", "4.47", 15)), 2)
 
     def test_invalid_selection(self):
-        for value in [16, -1, True, "1"]:
+        for value in list(range(15))+[16, -1, True, "15", 15.0]:
             with self.assertRaises(ValueError):
-                engine.variant(value)
+                engine.credentials("main", "4.47", value)
 
 
 class LocalTests(unittest.TestCase):

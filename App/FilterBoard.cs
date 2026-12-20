@@ -5,7 +5,7 @@ namespace A7R5Toolbox;
 
 internal sealed partial record Preset
 {
-    public static readonly string[] Brands = ["富士", "柯达", "徕卡", "尼康", "佳能", "理光", "哈苏"];
+    public static readonly string[] Brands = ["富士", "柯达", "徕卡", "尼康", "佳能", "理光", "哈苏", "黑白", "其他"];
     public string Aliases => Brand switch
     {
         "富士" => "Fuji Fujifilm",
@@ -22,6 +22,11 @@ internal sealed partial record Preset
         "Fuji Negative" => "胶片负片",
         "Fuji Positive" => "胶片正片",
         "富士数码" => "数码模拟",
+        "富士数码-gfx100s2" => "GFX100S II",
+        "富士数码-xe5" => "X-E5",
+        "Classic BW" => "经典黑白",
+        "Niche BW" => "小众黑白",
+        "Other" => "其他",
         "HNCS" => "本地拟合",
         "Kodachrome" => "Kodachrome 系列",
         _ => Group
@@ -30,7 +35,7 @@ internal sealed partial record Preset
     {
         get
         {
-            if (Group == "HNCS") return "HNCS · " + Name.Split(" / ")[^1];
+            if (Group == "HNCS") return Short+" · "+Name.Split(" / ")[^1];
             if (Group == "随包精选")
             {
                 var title = Name.Split('·')[0][2..].Trim();
@@ -45,7 +50,7 @@ internal sealed partial record Preset
     public string Hint => Group switch
     {
         "随包精选" => Name.Split('·')[^1].Trim(),
-        "HNCS" => Short == "HNCS-C" ? "保留中灰亮度" : "中间调更深",
+        "HNCS" => Short.StartsWith("HNCS-C") ? "保留中灰亮度" : "中间调更深",
         _ => Title.ToLowerInvariant() switch
         {
             "portrait" => "人像",
@@ -87,7 +92,31 @@ internal sealed class FilterBoard
     public bool Insert { get; set; }
     public int Count => Slots.Count(i => i >= 0);
     public int Duplicates => Count - Slots.Where(i => i >= 0).Distinct().Count();
-    private readonly List<(int[], int)> history = [];
+    private int version;
+    public int Format => version == 6 ? 6 : version == 5 || Slots.Skip(12).Any(i => i >= 0) ? 5 : 4;
+    public Dictionary<string, byte[]> Settings { get; private set; } = new();
+    private sealed record Snapshot(int[] Slots, int Active, int Version, Dictionary<string, byte[]> Settings);
+    private readonly List<Snapshot> history = [];
+    private void Remember()
+    {
+        // Slots and extensions are replaced on edit. Keep a separate map for later placements.
+        history.Add(new(Slots, Active, version, new(Settings)));
+        if (history.Count > 40) history.RemoveAt(0);
+    }
+    public void Load(int[] slots, int active, int format, Dictionary<string, byte[]>? settings = null)
+    {
+        Set(slots, active, true);
+        version = format;
+        Settings = settings?.ToDictionary(p => p.Key, p => p.Value.ToArray()) ?? new();
+    }
+    public void EditExtension(string id, byte[] value)
+    {
+        Filters.ValidateExtension(value);
+        if (Settings.TryGetValue(id, out var old) && old.SequenceEqual(value)) return;
+        Remember();
+        Settings[id] = value.ToArray();
+        version = 6;
+    }
     public bool CanUndo => history.Count > 0;
     public void Select(int at)
     {
@@ -99,18 +128,15 @@ internal sealed class FilterBoard
         if (next.Length != 24 || next.Any(i => i < -1 || i >= Filters.Items.Length) || (uint)at >= 24)
             throw new InvalidDataException("无效的滤镜编排。");
         if (restore) history.Clear();
-        else if (!Slots.SequenceEqual(next))
-        {
-            history.Add((Slots, Active));
-            if (history.Count > 40) history.RemoveAt(0);
-        }
+        else if (!Slots.SequenceEqual(next)) Remember();
         Slots = next.ToArray();
         Active = at;
     }
     public void Undo()
     {
         if (!CanUndo) return;
-        (Slots, Active) = history[^1]; history.RemoveAt(history.Count - 1);
+        (Slots, Active, version, Settings) = history[^1];
+        history.RemoveAt(history.Count - 1);
     }
     public void Place(int id, int dest)
     {
@@ -120,6 +146,11 @@ internal sealed class FilterBoard
         if (from >= 0 && from != dest) next[from] = Slots[dest];
         next[dest] = id;
         Set(next, dest);
+        if (from < 0 && Filters.Items[id].V6 != null)
+        {
+            Settings.TryAdd(Filters.Keys[id], Filters.Pt());
+            version = 6;
+        }
     }
     public void Move(int from, int dest)
     {

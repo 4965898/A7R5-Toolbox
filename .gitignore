@@ -3,7 +3,8 @@
 .vs/
 *.user
 *.log
-*.db*
+*.db
+*.db-*
 *.sqlite*
 *.dat
 *.DAT
@@ -15,11 +16,7 @@ work/
 .venv/
 __pycache__/
 *.pyc
-*.exe
-*.dll
 *.r5pack
-*.img
-*.bin
-*.pem
-!core/r5core/data/research-public.pem
-!InstallBackend/engine_compat/zlib1.dll
+*.r5s
+TestResults/
+app/Components/

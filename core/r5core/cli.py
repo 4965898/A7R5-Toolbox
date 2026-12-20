@@ -40,7 +40,7 @@ def parser():
                 "--features",
                 type=int,
                 default=15,
-                help="Auto 1、画幅 2、滤镜 4、A 口 8，相加后为 0 到 15",
+                help="4.47 仅提供完整功能组合 15",
             )
             cmd.add_argument("--target", default="auto", help="auto、release 或 4.xx")
             cmd.add_argument("--rescue", help="恢复版本，默认高于功能版一档")
@@ -86,7 +86,7 @@ def dispatch(args, db):
     profile = db.profile(cam)
     db.check_pending(cam)
     selection = plan(profile["current"], args.target, args.rescue)
-    require(0 <= args.features <= 15, "功能组合超出范围")
+    require(args.features == 15, "4.47 仅支持完整功能组合 (15)")
     selection["features"] = args.features
     if cmd == "plan":
         return selection

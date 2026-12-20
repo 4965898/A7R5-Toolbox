@@ -14,7 +14,7 @@ internal static class CardPrep
         if (pending || main.TextOf("status") == "installed")
             return "有尚未确认的安装。请先核对机身版本。若更新还未结束或无法开机，请到「恢复引导」。";
         if (main.TextOf("role") != "main") return "日常更新只能选择功能包。备用包请单独保存。";
-        if (main.TextOf("baseline") != "4.44") return "这个自选组合只做过电脑端验证。请返回生成页，四项全开后重新生成。";
+        if (main.TextOf("baseline") != "4.47") return "该历史组合仅可查阅。请使用标准方案重新生成。";
         if (!VersionOk(current) || !VersionOk(target) || string.CompareOrdinal(target, current) <= 0 ||
             target == "4.99" || main.TextOf("status") is not ("generated" or "copied"))
             return "请先核实机身版本，选择高于当前版本的功能包。";
@@ -24,12 +24,40 @@ internal static class CardPrep
 
     public static void Match(JsonElement expected, JsonElement verified)
     {
-        if (verified.TextOf("role") != "main" || verified.TextOf("baseline") != "4.44" ||
+        if (expected.TextOf("role") != "main" || expected.TextOf("baseline") != "4.47" || verified.TextOf("role") != "main" || verified.TextOf("baseline") != "4.47" ||
             verified.TextOf("version") != expected.TextOf("version") ||
             verified.TextOf("sha256") != expected.TextOf("sha256") || verified.GetProperty("bytes").GetInt64() != 754_525_608)
             throw new InvalidDataException("文件和本次全功能包记录不符。请保留原文件并重新核对。");
     }
 
+    internal static void Pair(JsonElement main,JsonElement[] history,string camera)
+    {
+        string batch=main.TextOf("batch"),version=main.TextOf("version");
+        string file=Path.Combine(main.TextOf("folder"),"pair.json");
+        if(batch.Length!=32 || !File.Exists(file) || new FileInfo(file).Length>1048576 || File.GetAttributes(file).HasFlag(FileAttributes.ReparsePoint))
+            throw new InvalidDataException("无法核实 pair.json。请保留同批原始目录与本机记录。");
+        using var json=JsonDocument.Parse(File.ReadAllBytes(file));var root=json.RootElement;
+        if(root.TextOf("batch")!=batch||root.GetProperty("plan").TextOf("main")!=version||root.GetProperty("artifacts").GetArrayLength()!=2)
+            throw new InvalidDataException("固件配对批次或版本不符，暂停复制。");
+        foreach(string role in new[]{"main","rescue"})
+        {
+            var row=history.Single(h=>h.TextOf("batch")==batch && h.TextOf("role")==role);
+            var item=root.GetProperty("artifacts").EnumerateArray().Single(p=>p.TextOf("role")==role);
+            string v=row.TextOf("version");
+            if(row.TextOf("cam")!=camera || row.TextOf("folder")!=main.TextOf("folder") || root.GetProperty("plan").TextOf(role)!=v ||
+                item.TextOf("version")!=v || item.TextOf("sha256")!=row.TextOf("sha256") || row.TextOf("baseline")!=item.TextOf("baseline")
+                || item.TextOf("file")!=$"{role}_{v}/BODYDATA.DAT" || item.TextOf("baseline")!=(role=="main"?"4.47":"4.44"))
+                throw new InvalidDataException("本地机身、用途或配对摘要不符，暂停复制。");
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern bool GetVolumeInformationW(string root,nint name,int n,out uint serial,out uint max,out uint flags,nint fs,int length);
+    internal static uint Volume(string root)
+    {
+        if(!GetVolumeInformationW(root,0,0,out var serial,out _,out _,0,0))throw new IOException("无法核对本次存储卡，请重新选择。");
+        return serial;
+    }
     public static string CheckDrive(string directory)
     {
         if (!Path.IsPathFullyQualified(directory) || directory.StartsWith(@"\\") ||

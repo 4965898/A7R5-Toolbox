@@ -18,8 +18,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, utils
 
 REFERENCE = {
-    "main": "f36fd9c18f22cf8aba7dfc790a243fcf405e74c7c3cfb8d59f01e9d44b28cc7b",
-    "rescue": "e7e888840f1d22d1005607327e44bdee92b417cfdd2446780839be2ea6a3aad5",
+    "main": "6abf86029683d1e0d526e25347dd3afc9bb16cb2f85c40ab1089cf0df2caffff",
+    "rescue": "4cd0e75725fe2d0d649983a10e51fad1b226f32b5cfb4d794f57b30246c25164",
 }
 
 
@@ -38,7 +38,7 @@ def variants(file, kind, private, public):
         constants.key_cxd90057_k8, AES.MODE_CBC, raw[end - 16 : end]
     ).decrypt(body[:512])
     frame = first + trailer
-    default = 44 if kind == "main" else 45
+    default = 47 if kind == "main" else 48
 
     def calculate(number):
         block = bytearray(frame)

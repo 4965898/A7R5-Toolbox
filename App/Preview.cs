@@ -15,6 +15,29 @@ public sealed partial class MainWindow
             File.WriteAllText(Path.Combine(PreviewDir!, "preview_error.txt"), "");
             await Task.Delay(950);
             await SavePage("home");
+            if (Environment.GetEnvironmentVariable("R5_TEST_091")=="1")
+            {
+                await Visit(9);
+                await Task.Delay(450); await SavePage("firmware");
+                await Visit(1);
+                BodyVersion.Text="4.46";
+                Refresh();
+                if(MainNo!="4.47" || RescueNo!="4.48")throw new Exception("Standard pair");
+                await Task.Delay(450); await SavePage("standard");
+                BodyVersion.Text="4.52"; Mode.SelectedIndex=1;
+                MainNumber.Text="4.60";BackupNumber.Text="4.72";
+                Refresh();
+                if(MainNo!="4.60" || RescueNo!="4.72")throw new Exception("Custom pair");
+                await Task.Delay(450); await SavePage("custom");
+                await Visit(2);
+                await Task.Delay(700); await SavePage("filter");
+                previewFilter!("哈苏",true);
+                await Task.Delay(450); await SavePage("hasselblad");
+                await Visit(8);
+                await Task.Delay(450); await SavePage("sound");
+                File.WriteAllText(Path.Combine(PreviewDir!, "passed.txt"),"PASS");
+                return;
+            }
             if (Directory.Exists(Path.Combine(PreviewDir!, "InstallRuntime")))
             {
                 var native = new InstallFlow(PreviewDir!, Path.Combine(AppContext.BaseDirectory, "InstallBackend", "backend.py"));
@@ -80,11 +103,12 @@ public sealed partial class MainWindow
         await core.Call(["profile", "--camera=" + sample, "--current", "4.44"]);
         await Reload(sample);
         await Guard(() => AddFiles([b, a]));
+        Mode.SelectedIndex = 0;
         if (!Generate.IsEnabled || MainNo != "4.45" || RescueNo != "4.46") throw new Exception("File or version selection failed.");
         await Task.Delay(300);
         await SavePage("ready");
         if (previewOnly) return;
-        Mode.SelectedIndex = 2;
+        Mode.SelectedIndex = 1;
         await Task.Delay(150);
         MainNumber.Text = "4.77"; BackupNumber.Text = "4.76";
         if (Generate.IsEnabled || Invalid() == null) throw new Exception($"Invalid plan accepted. {MainNo}, {RescueNo}, {Invalid()}, {Generate.IsEnabled}");

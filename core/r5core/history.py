@@ -23,7 +23,7 @@ def version(n):
 def plan(current, target="auto", rescue=None):
     now = number(current)
     main = (
-        now + 1 if target == "auto" else (44 if target == "release" else number(target))
+        now + 1 if target == "auto" else (47 if target == "release" else number(target))
     )
     backup = main + 1 if rescue is None else number(rescue)
     require(now < main, "目标版本必须高于机身已确认版本")
@@ -228,9 +228,9 @@ class History:
                 number(row["version"])
                 require(
                     (
-                        re.fullmatch(r"4\.44(?:-M(?:0[0-9]|1[0-4]))?", row["baseline"])
+                        row["baseline"] == "4.47" or re.fullmatch(r"4\.44(?:-M(?:0[0-9]|1[0-4]))?", row["baseline"])
                         if row["role"] == "main"
-                        else row["baseline"] == "4.38"
+                        else row["baseline"] in ("4.38", "4.44")
                     ),
                     "功能基线错误",
                 )

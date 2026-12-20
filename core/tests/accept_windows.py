@@ -45,29 +45,29 @@ def test(args, work):
         "--out",
         "测试输出",
         "--target",
-        "4.63",
+        "4.60",
         "--rescue",
-        "4.80"
+        "4.72"
     )
     check(
         [p["sha256"] for p in r["artifacts"]]
         == [
-            "b9eeebd7d03524cc79b35e8224562204d0a7a6aac7964efe29b1d695726c1e35",
-            "5ed1de79eefcf247c7fbc8e4e15c4667b55fdbad1ba668b6d1d3a058ebde2604",
+            "ebd4ad2a1d61ec85241a5a7930035863ba2629716bce83eee6bc9f9e50c98cb3",
+            "b0b9a18adc9ad0df6cf04aadc8b51a5514d5153747d69a7fbfa444e66a34a796",
         ]
     )
     check(run("history", *cam)["camera"]["current"] == "4.50")
     run(
         "record", *cam, "--batch", r["batch"], "--role", "main", "--status", "confirmed"
     )
-    check(run("plan", *cam)["main"] == "4.64")
+    check(run("plan", *cam)["main"] == "4.61")
     run(
         "verify",
         str(Path(r["directory"]) / r["artifacts"][0]["file"]),
         "--role",
         "rescue",
         "--version",
-        "4.63",
+        "4.60",
         fail=True,
     )
     print("PASS")

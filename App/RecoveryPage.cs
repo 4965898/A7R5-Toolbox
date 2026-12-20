@@ -7,8 +7,7 @@ namespace A7R5Toolbox;
 
 public sealed partial class MainWindow
 {
-    private int Selection => (AutoSwitch.IsOn ? 1 : 0) | (AspectSwitch.IsOn ? 2 : 0)
-        | (LooksSwitch.IsOn ? 4 : 0) | (LensSwitch.IsOn ? 8 : 0);
+    private int Selection => 15;
     private static string FeatureLabel(int mask)
     {
         string[] names = ["Auto", "画幅", "滤镜", "A 口对焦"];
@@ -17,7 +16,7 @@ public sealed partial class MainWindow
     private static string ContentLabel(string baseline) =>
         baseline.StartsWith("4.44-M") && int.TryParse(baseline[6..], out int mask)
             ? "自选 · " + FeatureLabel(mask) + "（未上机）"
-            : baseline == "4.44" ? "4.44 · 全部功能" : "4.38 · 备用";
+            : baseline switch { "4.47" => "4.47 · 完整功能", "4.44" => "4.44 · 完整内容", "4.38" => "4.38 · 旧备用", _ => "未知内容" };
     private void FeatureChange(object s, RoutedEventArgs e)
     {
         if (ready) Refresh();
@@ -25,12 +24,9 @@ public sealed partial class MainWindow
     private void SetAll(object s, RoutedEventArgs e) => AutoSwitch.IsOn = AspectSwitch.IsOn = LooksSwitch.IsOn = LensSwitch.IsOn = true;
     private void UpdateFeatures()
     {
-        int mask = Selection;
-        int n = System.Numerics.BitOperations.PopCount((uint)mask);
-        MainHint.Text = n == 4 ? "全部功能" : $"自选 {n} 项";
-        FeatureSummary.Text = n == 4 ? "4.44 完整方案   ·   已有实机反馈" : $"自选 {n} / 4 项   ·   仅离线验证";
-        FeatureNotice.Text = n == 4 ? "滤镜文件可在「滤镜库」单独导出。切换配方无需重新生成固件。" :
-            (n == 0 ? "全关仍保留公共修改，不是索尼原厂固件。" : "本组合尚未实机验证。") + "仅供研究，请勿直接安装。";
+        MainHint.Text = "内容 4.47";
+        FeatureSummary.Text = "4.47 完整内容   ·   快门声音、v6 滤镜";
+        FeatureNotice.Text = "功能包不包含机内 Ultra HDR。备用包恢复 4.44 功能，不能恢复原厂系统。";
     }
     private async Task RecoveryPage()
     {
@@ -61,7 +57,7 @@ public sealed partial class MainWindow
             foreach (var item in rows)
             {
                 string v = item.TextOf("version"), dir = item.TextOf("folder");
-                var line = Row(TitleText("恢复包 " + v), Note("4.38 内容  ·  " + item.TextOf("batch")[..8]));
+                var line = Row(TitleText("恢复包 " + v), Note(item.TextOf("baseline")+" 内容  ·  " + item.TextOf("batch")[..8]));
                 var main = packages.FirstOrDefault(p => p.TextOf("batch") == item.TextOf("batch") && p.TextOf("role") == "main");
                 var details = Stack(line);
                 if (main.ValueKind == JsonValueKind.Object)
@@ -82,13 +78,14 @@ public sealed partial class MainWindow
                     result.Children.Add(Note("备用包签名、版本和本地摘要一致。此结果仅说明文件完整。"));
                     result.Children.Add(ActionButton("打开所在文件夹", () => OpenFolder(Path.GetDirectoryName(path)!)));
                 });
-                line.Children.Add(check);
+                if(item.TextOf("baseline")=="4.44") line.Children.Add(check);
+                else line.Children.Add(Note("历史版本，请用原工作台核对。"));
                 details.Children.Add(result);
                 list.Children.Add(details);
             }
         }
         picker.SelectionChanged += async (_, _) => { if (!busy) await Guard(Find); };
-        var backup = Card(TitleText("查找配套恢复包"), Note("备用包基于 4.38，使用研究签名。只适用于兼容的更新环境，不能当作原厂降级包。"),
+        var backup = Card(TitleText("查找配套恢复包"), Note("新版备用包基于 4.44，使用研究签名。只适用于兼容的更新环境，不能当作原厂降级包。"),
             profiles.Count > 0 ? picker : Note("暂无机身记录。可以去「本地记录」导入已有记录，或直接在「校验固件」中检查文件。"), list);
         Other.Children.Add(backup);
         Other.Children.Add(Card(TitleText("仍不确定时"), Note("保留生成目录、机身专属备份和更新记录。记下最后一屏、灯的节奏与时间。不要使用别人的分区镜像。"), docs));

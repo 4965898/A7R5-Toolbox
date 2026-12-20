@@ -6,7 +6,7 @@
       <SolidColorBrush x:Key="Paper" Color="#FFFFFF"/>
       <SolidColorBrush x:Key="Slot" Color="#F8F8FA"/>
       <SolidColorBrush x:Key="Ink" Color="#18181B"/>
-      <SolidColorBrush x:Key="Dim" Color="#707078"/>
+      <SolidColorBrush x:Key="Dim" Color="#565962"/>
       <SolidColorBrush x:Key="Teal" Color="#29292E"/>
       <SolidColorBrush x:Key="Edge" Color="#E5E5E8"/>
       <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#18181B"/>
@@ -30,7 +30,7 @@
         <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18,14"/>
       </Style>
       <Style TargetType="TextBlock" x:Key="Note">
-        <Setter Property="Foreground" Value="{StaticResource Dim}"/><Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="{StaticResource Dim}"/><Setter Property="FontSize" Value="14"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
       </Style>
       <Style TargetType="TextBlock" x:Key="Section">

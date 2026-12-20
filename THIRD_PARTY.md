@@ -3,7 +3,7 @@
 WinUI 前端与 R5 Core 的原创部分采用 [PolyForm Noncommercial 1.0.0](LICENSE)。这项许可不覆盖第三方软件、原厂固件、第三方图形或其他权利人的内容。请保留各组件许可及致谢。
 
 - 界面采用 [Windows App SDK / WinUI 3](https://github.com/microsoft/WindowsAppSDK) 与 [.NET](https://github.com/dotnet/runtime)，锁定的 NuGet 依赖见源码 App/packages.lock.json。便携版本地部署了 Windows App SDK、.NET 运行库及相关组件，许可和声明见 licenses。入口程序使用 Windows 自带的 .NET Framework。
-- R5 Core 0.4.1 含来自 [REA](https://github.com/Liwenru88/a7r5-rea) 的组件和颜色参数。完整说明见源码 core/THIRD_PARTY.md、core/licenses 和 core/r5core/data/rea。便携版请查看 app/R5Core/THIRD_PARTY.md、app/R5Core/licenses 和 app/R5Core/_internal/r5core/data/rea。运行时 Python 及各库的声明在 app/R5Core/licenses/runtime。
+- R5 Core 0.5.0 含来自 [REA](https://github.com/Liwenru88/a7r5-rea) 的组件和颜色参数。完整说明见源码 core/THIRD_PARTY.md、core/licenses 和 core/r5core/data/rea。便携版请查看 app/R5Core/THIRD_PARTY.md、app/R5Core/licenses 和 app/R5Core/_internal/r5core/data/rea。运行时 Python 及各库的声明在 app/R5Core/licenses/runtime。
 - 本项目不附索尼原厂安装包，不授予生成固件的再分发权。机型与商标归相关权利人所有。
 
 ## 首次安装后端 / First-install backend
@@ -53,3 +53,10 @@ SOFTWARE.
 Scope: original host scripts, patch recipes and research documentation only.
 Third-party code, firmware, payloads, personal data and keys keep their own rights.
 See THIRD_PARTY_NOTICES.md.
+
+## 工作台体验版
+
+声音兼容性参考 Hearts-Ace / REA 的 R5S 与 F0 格式。工作台用 C# 计算 Blackman 窗插值核，未附社区音效、音频样本或 Zadig 程序。Zadig 图文为操作示意，官网 https://zadig.akeo.ie/ 。
+
+## 配方来源
+新版目录按 [REA ColorLab 固定版本](https://github.com/Liwenru88/a7r5-rea/tree/7e5695a5df9db92d1940f2f2656100e888697b89/sony-r5-colorlab/filters) 的单槽摘要核对。参数参考 [Hearts-Ace 的公开配方及历史版本](https://github.com/Hearts-Ace/sony-a7r5-custom-firmware)。HNCS-C2 与 HNCS-F2 为项目本地拟合，非品牌官方配方。仅供本地个人研究。外部分发前应另核对各配方使用条件。

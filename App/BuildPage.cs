@@ -29,7 +29,7 @@ public sealed partial class MainWindow
     private static TextBlock Note(string text) => new() { Text = text, IsTextSelectionEnabled = true, Style = (Style)Application.Current.Resources["Note"] };
     private Button ActionButton(string title, Func<Task> action, bool accent = false)
     {
-        var b = new Button { Content = title, Padding = new Thickness(16, 8, 16, 8) };
+        var b = new Button { Content = title, MinHeight = 44, Padding = new Thickness(16, 8, 16, 8) };
         if (accent) b.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         b.Click += async (_, _) => await Guard(action);
         return b;
@@ -48,7 +48,7 @@ public sealed partial class MainWindow
         if (active != null)
             await core.Call(["plan", "--camera=" + name, "--target", main, "--rescue", rescue]);
         var content = Stack(TitleText($"{name}   ·   当前 {v}"),
-            Note($"功能包 {main}　{FeatureLabel(Selection)}\n恢复包 {rescue}　备用，基于 4.38，不含 Auto"),
+            Note($"功能包显示 {main}　内容 4.47 · 声音、v6 滤镜 · {FeatureLabel(Selection)}\n恢复包显示 {rescue}　备用，恢复 4.44 功能，不支持声音与 v6 滤镜"),
             Note("保存位置\n" + folder),
             Note("只在电脑上生成文件，机身版本不会自动更新。原厂相机可能拒绝自定义固件，恢复包也不能保证修复无法启动的机身。"));
         if (Selection != 15) content.Children.Add(Note("自选组合仅经过电脑端校验，尚未实机验证。请勿直接上机。"));
@@ -62,7 +62,7 @@ public sealed partial class MainWindow
             var mode = Mode.SelectedIndex;
             await Reload(name);
             Mode.SelectedIndex = mode;
-            if (mode == 2) { MainNumber.Text = main; BackupNumber.Text = rescue; }
+            if (mode == 1) { MainNumber.Text = main; BackupNumber.Text = rescue; }
         }
         await GeneratePair(name, v, main, rescue, folder);
     });
