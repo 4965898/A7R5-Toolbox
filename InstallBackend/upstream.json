@@ -7,6 +7,7 @@
   "archive_bytes": 49340344,
   "source_includes_upstream_binary": false,
   "offline_bundle": "app/Components/A7R5-Studio-v1.0-win64.zip",
+  "source_bundle": "upstream/A7R5-Studio-v1.0-win64.zip",
   "adapter_license": "GPL-3.0-only",
   "operations": [
     "probe",

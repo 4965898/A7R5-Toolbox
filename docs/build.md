@@ -2,9 +2,9 @@
 
 [返回首页 / README](../README.md) · [验收记录 / Test notes](../TESTS.md)
 
-离线版构建时为 build.ps1 传入 `-StudioArchive` 和本地未改动的大葱 v1.0 ZIP 路径。省略时生成不带原包的版本。原包保留公开研究签名密钥，请勿将 ZIP 提交至源码库。
+离线版构建默认使用源码根目录的 `upstream/A7R5-Studio-v1.0-win64.zip`（未改动的大葱 v1.0 原包，含公开研究签名材料）；也可用 `-StudioArchive` 指定同一 SHA-256 的路径。若没有该文件且未指定路径，则生成不带原包的版本。本项目只允许这个已知 SHA 的上游原包随源码发布。
 
-For an offline build, pass the original v1.0 ZIP path to build.ps1 with `-StudioArchive`. Omit this option to build without the upstream archive.
+An offline build uses `upstream/A7R5-Studio-v1.0-win64.zip` (the unmodified DaCong v1.0 archive, including its public research signing material) by default; `-StudioArchive` can point to another copy with the same SHA-256. Without either, the build has no upstream archive. Only this known upstream ZIP is allowed in the source release.
 
 开发环境需要 Windows x64、PowerShell 7、.NET 10 SDK 和 64 位 CPython 3.10。在源码根目录运行以下命令。首次构建需联网还原依赖，生成固件可离线进行。  
 Use Windows x64, PowerShell 7, the .NET 10 SDK and 64-bit CPython 3.10. Run the commands below from the repository root. The first build downloads dependencies. Firmware generation works offline.

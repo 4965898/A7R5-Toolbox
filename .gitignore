@@ -20,3 +20,7 @@ __pycache__/
 *.r5s
 TestResults/
 app/Components/
+
+# Explicit exception: the known, byte-identical upstream DaCong v1.0 archive is
+# part of the source release. Other private keys and archives remain guarded.
+!upstream/A7R5-Studio-v1.0-win64.zip

@@ -12,6 +12,10 @@ $package = Join-Path $Output 'A7R5 Toolbox'
 $app = Join-Path $package 'app'
 $target = Join-Path $PSScriptRoot 'App/A7R5Toolbox.csproj'
 if (Test-Path -LiteralPath $package) { throw '目标已存在，请换一个输出目录。' }
+if (!$StudioArchive) {
+    $bundled = Join-Path $PSScriptRoot 'upstream/A7R5-Studio-v1.0-win64.zip'
+    if (Test-Path -LiteralPath $bundled) { $StudioArchive = $bundled }
+}
 if ($StudioArchive) {
     $StudioArchive = (Resolve-Path -LiteralPath $StudioArchive).Path
     $meta = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'InstallBackend/upstream.json') -Raw | ConvertFrom-Json
