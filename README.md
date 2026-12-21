@@ -1,63 +1,125 @@
-A7R5 Toolbox 0.9.5 本地预览版 · Windows x64
+<div align="center">
+  <img src="docs/icon.png" width="88" height="88" alt="A7R5 Toolbox" />
+  <h1>A7R5 Toolbox</h1>
+  <p><strong>Sony A7R V 的 Windows 工作台 · 首次准备、固件生成、24 槽滤镜与自定义快门声</strong><br />
+  Set up your Sony A7R V, build firmware, arrange 24 filter slots and edit shutter sounds.</p>
+  <p>
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.5"><img src="docs/toolbox.svg" alt="Toolbox v0.9.5" /></a>
+    <img src="docs/windows.svg" alt="Windows 10 / 11 x64" />
+    <img src="docs/ui.svg" alt="WinUI 3" />
+    <a href="LICENSE"><img src="docs/license.svg" alt="PolyForm Noncommercial 1.0.0" /></a>
+  </p>
+  <p><a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.5/A7R5-Toolbox-0.9.5-Windows-x64-Portable.zip"><strong>下载 Windows 便携版 · Download ZIP</strong></a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.5/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases">历史版本</a></p>
+  <p><a href="#start">快速上手</a>　·　<a href="docs/guide.md">使用指南</a>　·　<a href="#notes">研究笔记</a>　·　<a href="#credits">致谢</a>　·　<a href="#english">English</a></p>
+</div>
 
-在 Windows 上从零开始安装第三方固件。
+## 0.9.5 更新 · 4.48 功能包
 
-**核心优势：** 不需要先准备 Linux/虚拟机，也不用另找首次安装组件。0.9.5 自带首次安装组件（原版大葱 v1.0），在 Windows 里就能对原厂 4.00 机身完成首次准备、备份、更新器写入与恢复引导；准备完成后，日常 4.48/4.50 固件升级走存储卡。同一个工作台也能在本地生成 4.48 功能包、编排 24 槽滤镜（248 款 REA 配方 + HNCS-C2/F2）并编辑快门声音。
+- **FL2 / FL3**　修复取景画面与 JPEG 成片花屏的问题。
+- **快门声**　修复自定义声与原声混播、漏声和切换时偶尔无法重选的问题。
+- **画幅标记**　画幅外保持黑色，画幅内的构图遮罩可调 16 档透明度。标记与画幅同一比例时，只保留边框和黑边。
 
-支持 Sony A7R V。个人非商业研究用途；研究签名不能保证被原厂机接受或修复黑屏。首次准备会写入机身，操作前先备份并阅读下方步骤。
+以上改动已通过电脑端检查，实机效果待确认。[查看测试范围](TESTS.md)
 
-0.9.5 固件更新
-----------------
-标准功能包已更新到 4.48（SHA-256 以 81b13f73 开头），包含 FL2 / FL3、快门声音和画幅标记修复。标准备用包沿用已有的 4.50。自动递增和自定义编号仍可用。
-首次引导与 0.9.4 相同。
+<table>
+  <tr>
+    <td align="center" width="50%"><a href="docs/library.png"><img src="docs/library.png" width="460" alt="滤镜库左侧为 F01 到 F24，右侧按品牌和风格筛选配方" /></a><br /><sub><b>滤镜库 · Filter library</b></sub></td>
+    <td align="center" width="50%"><a href="docs/shutter.png"><img src="docs/shutter.png" width="460" alt="快门声音页面，可导入 WAV 或 R5S，剪裁和试听后导出" /></a><br /><sub><b>快门声音 · Shutter sounds</b></sub></td>
+  </tr>
+</table>
+<p align="center"><sub>截图来自 0.9.4，点击可放大。快门声支持范围见<a href="docs/guide.md#sounds">使用指南</a>。</sub></p>
 
-0.9.4 界面修复
-- v6 草稿放入 HNCS-C2 后撤销、保存再重载，槽位、选中项、格式和扩展设置一起恢复；微调可以逐步撤销。
-- 「同步新版参数」保留自定义曲线和用户明确的模式 0；直接同步与重新导入再同步结果一致。
-- 自定义编号在自动/自定义之间切换不丢值；不同机身别名和当前版本的临时输入分别记忆，仅本次会话有效。
-- 空列表、搜索无匹配、移除最后一项时，另存按钮和移除按钮状态正确。
-- 高光模式由本机 filter-exports 记录未调整槽位；旧导出/换电脑/移动文件时默认保留全零，只有主动勾选才切到 PT。
+<a id="start"></a>
 
-完整解压到电脑本地新目录，双击 A7R5 Toolbox.exe。不要覆盖已有安装。此体验版未做代码签名。
-首次打开会询问这台相机之前是否完成过首次安装（包括使用旧版 A7R5 Toolbox 完成的首次安装）。选择只调整工作台引导，不会操作相机，之后可在首次安装页更改；旧版已明确选过“已完成”的记录会直接进入生成页，不会要求重新首次准备。
-首次试用建议不接相机，先浏览首页、固件、滤镜和声音。没有相机也能编辑文件。
-原有本机记录和安装任务仍可读取，主动修改记录会影响同电脑使用的旧版。滤镜草稿首次从旧版读取，另存 looks-workbench-091.json。旧草稿和原 BIN 均保留。
+## 快速上手
 
-固件
-打开「固件 → 生成固件」，选择 A7R V 4.00 和 A7CR 2.01 两份官方 BODYDATA.DAT。请放在不同目录，拖入顺序不限。A7CR 仅提供素材，不能把它的原件装入 A7R V。
-默认生成 4.48 完整功能包和 4.50 备用包。功能包支持快门声音和 v6 滤镜，已移除机内 Ultra HDR。备用包恢复 4.44 的功能，不支持 v6 滤镜和自定义快门声音。两包均使用研究签名。备用包不能恢复原厂系统或保证修复黑屏。
-填写机身实际显示的版本。若机身已在 4.48 或以上，核对当前功能后按需选择更高编号。可选择「自动递增」或「自定义编号」，例如机身 4.52、功能 4.60、备用 4.72。机身编号 < 功能编号 < 备用编号 ≤ 4.98。4.99 预留。
-生成仅写电脑。保存整批目录和 pair.json，日常仅用 main，rescue 单独保管。标准编号可按参考摘要核对。自定义编号请用「按用途与显示编号校验 DAT」。旧版文件请在原工作台核验，旧 4.48 备用包（4cd0e757…）和旧 4.48 功能候选（16337a74…）均不可代替本批功能包。
-从 4.44 升级到 4.48（含滤镜同步）
-4.44 用户如果之前已经完成过首次准备（包括旧版 A7R5 Toolbox 完成的），不需要重做。正常双击 Toolbox，在首次引导里选择「已完成首次安装」；旧版 first-install.json 明确选过已完成的会直接进入生成页。只有一直使用原厂 4.00、尚未准备过的机身才需要首次准备。
+下载完整 ZIP，解压到新的本地文件夹，双击 `A7R5 Toolbox.exe`。**无需先装旧版，也不用另下首次安装组件。** 只想试试滤镜和声音，可以先不接相机。
 
-1. 先备份当前滤镜草稿、整套 R5NATIVE.BIN 和本机记录。旧草稿和旧 BIN 会保留，但同步前导出更稳妥。
-2. 用 0.9.5 生成标准 4.48 功能包（main）与 4.50 备用包（rescue）。日常卡更新只选择功能包，两包不要连续安装。
-3. 4.48 支持 v6 滤镜参数。要把 4.44 时期的 24 槽 v5 参数升级：打开「滤镜 → 同步新版参数」。142 款品牌配方均有对应项，旧版哈苏替换为 HNCS-C2 / HNCS-F2，精选 19 槽有对应，其余保留。同步保留自定义曲线、高光、微调和明确的模式 0，有冲突会停止。确认后清空撤销历史，建议先导出原稿；旧草稿和原 BIN 不删除。
-4. 4.50 备用包恢复 4.44 内容，需要使用兼容旧库，不要套用 v6 新参数；它只在需要回到 4.44 功能内容时使用，不能连续安装。
+| 你的情况 | 从这里开始 |
+| --- | --- |
+| 第一次使用，机身是原厂 4.00 | 先读[首次准备与备份](docs/guide.md#setup)。Windows 版已包含大葱 v1.0 组件，无需 Linux 或虚拟机。 |
+| 已用旧版完成首次准备 | 无需重做。若弹出询问，选择「已完成首次安装」。[从 4.44 或 4.47 升级](docs/guide.md#upgrade) |
+| 想生成固件 | 在「固件 → 生成固件」选择 A7R V 4.00 和 A7CR 2.01 两份官方文件。支持标准编号、自动递增和自定义编号。[文件与编号](docs/guide.md#firmware) |
+| 只想整理滤镜或声音 | 直接打开「滤镜」或「声音」，可独立导出 `R5NATIVE.BIN` 或 `.R5S`。 |
 
-    
-首次准备、存储卡与恢复
-本预览包已恢复 0.9.0 的第三方首次安装组件（app/Components/A7R5-Studio-v1.0-win64.zip），首次准备功能无需再单独获取组件；生成两份固件和编辑滤镜、声音仍不依赖该组件。原版第三方组件含公开研究签名材料，请保留原包、不要修改；第三方许可仍适用。
-更多 → 首次准备与存储卡。首次准备只适用于正常开机的原厂 4.00，先在本地记录里选对机身。
-运行组件自检只检查电脑。点击只读检查才查询相机。本次身份和服务都能确认、确需处理时，才显示对应 Zadig 图文步骤。
-不推荐尝试替换未核实的设备或接口。换驱动可能影响原有 USB 功能。图示仅供对照，工具箱不自动换驱动。
-备份并首次准备需要单独确认，操作会写入机身。已准备的机身请走日常卡更新，不要重复准备。
-选择读卡器并确认后才写卡，已有同名文件只核对。复制完成不等于已安装。相机菜单更新有无法启动风险。
-中断或异常先保持供电与现场，打开恢复引导。保留更新器备份和任务目录，不重复尝试。
-更多 → 检查已有文件可核对文件与用途，单独核验无法确认机身身份。
+> [!WARNING]
+> 标准方案日常更新只用 **4.48 功能包（main）**。**4.50（rescue）** 仅用于恢复 4.44 的功能，两包不要连续安装。旧版也有名为 4.48 的备用包，请先[核对用途和文件](docs/guide.md#packages)。
+>
+> 请保留本机备份。自定义固件可能导致相机无法启动，备用包无法保证恢复或还原原厂系统。A7CR 文件仅作素材，切勿装入 A7R V。
 
-滤镜
-拖动编辑，导出整套 R5NATIVE.BIN。空槽可能清空机内对应槽位。导入未知配方或无效数据会停止，原 BIN 保留。
-随包精选保持原 24 槽 v5。放入带 v6 标记的新配方会启用 v6，新配方默认为 PT 模式 1。新版目录含 248 款 REA 与本地 HNCS-C2、HNCS-F2。勾选「含旧版」可查找旧配方。
-「同步新版参数」按对应关系升级当前草稿。原 142 款品牌配方均有对应项，旧版哈苏替换为 C2、F2。精选可对应 19 槽，其余保留。同步保留已有高光和微调设置，包括明确的模式 0。冲突时停止。确认后清空撤销历史，建议先导出原稿。
-v6 高光和微调跟随配方移动，0 与留空不同。使用前确认实际固件支持。恢复默认会重置扩展与编排，建议先导出。
+## 功能一览
 
-声音
-仅供支持 R5S 的固件内容，例如项目 4.46、4.47、4.48 功能版。导入整数 PCM WAV 或 R5S，选择片段，低音量试听原音和编码结果。
-输入最多 60 秒、16 MiB。编码片段最长 2 秒、WAV 不超过 1 MiB。名称建议为 1–24 位英文字母、数字、短横线或下划线。
-勾选兼容确认后另存到电脑的新目录。素材列表退出后清空。文件不会自动复制到卡中。
-把需要的 R5S 一起放到槽 1 卡根目录，冷启动导入。关闭静音，设置 → 声音选项 → 音频信号 → 开，再选自定义快门声。
-无历史设置时默认关闭、音量第五档。先用 10% 单拍试听。连拍声音可能合并。
+| 功能 | 能做什么 |
+| --- | --- |
+| 主体识别 | 在 Auto 中选择参与识别的主体类别，支持半按追踪和眼部对焦。 |
+| 画幅与构图 | 提供 17∶6、65∶24（XPan）、5∶4、7∶6 等画幅。网格跟随裁切区域，构图标记可单独设置。 |
+| [机内滤镜](docs/guide.md#filters) | 拖放编排 F01–F24。新版目录含 248 款 REA 配方和两款本地拟合的 HNCS-C2、HNCS-F2，可同步旧草稿并调整 v6 高光参数。 |
+| [快门声音](docs/guide.md#sounds) | 导入 WAV 或 R5S，剪取最多 2 秒，试听原音和编码结果，导出十档音量。 |
+| A 口镜头 | 调整 LA-EA5 转接时的视频对焦选项，实际支持取决于镜头和拍摄模式。 |
+| 机身记录 | 按机身保存版本和生成批次，核对文件用途，遇到中断可查看恢复引导。 |
 
-仅供个人非商业试用。项目与 Sony 无隶属关系。第三方材料详见 THIRD_PARTY.md。
+<a id="notes"></a>
+
+## 研究笔记
+
+为什么取景已经是宽幅，照片却仍是 3∶2？为什么 Auto 能追到人眼，却认不出鸟？[研究笔记](docs/research/README.md) 记录了当时的现象、验证方法和失败案例。
+
+[主体识别与移植](docs/research/porting.md) · [固件空间](docs/research/capacity.md) · [宽幅取景](docs/research/aspect.md) · [FL2 / FL3](docs/research/looks.md) · [24 槽滤镜](docs/research/filters.md) · [A 口对焦](docs/research/a-mount.md)
+
+<details>
+<summary><strong>与 REA 4.31 的历史功能对照 · Historical comparison</strong></summary>
+
+下表对照 [REA 4.31 存档](https://github.com/Liwenru88/a7r5-rea/tree/4e8301068cc792545cca92bd1964d2ebf69ec47e)，仅反映这个版本的差异。
+
+| 功能 | A7R5 Toolbox 0.9.5 | REA 4.31 |
+| --- | --- | --- |
+| 主体识别 | Auto 可在所选类别间自动识别 | 手动指定识别对象 |
+| 画幅 | 17∶6、65∶24、5∶4、7∶6 等，支持构图遮罩 | 六档自定义 JPEG / HEIF 画幅 |
+| 滤镜 | 24 槽拖放编排、旧草稿同步、v6 高光微调 | 24 槽、精选配方和 Color Lab |
+| 转接镜头 | LA-EA5 视频对焦选项 | 转接镜头对焦兼容处理 |
+| 桌面工具 | Windows x64 便携版 | Apple Silicon Mac 客户端与构建脚本 |
+
+</details>
+
+<a id="english"></a>
+
+## English
+
+[Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.5) · [Build from source](docs/build.md) · [Credits](#credits)
+
+Extract the full ZIP to a new folder and open `A7R5 Toolbox.exe`. The first-install component is included. If you already completed setup with an earlier Toolbox, skip it. You can edit filters and sounds offline with the camera disconnected.
+
+**Version 0.9.5** builds firmware 4.48 with fixes for FL2/FL3 corruption in live view and JPEGs, overlapping or missing shutter sounds, and framing mask opacity. These fixes passed offline checks and still need camera testing.
+
+Use **main 4.48** for a standard update. Keep **rescue 4.50** separate. It restores the 4.44 feature set. Older bundles also used 4.48 for a rescue file, so check the file's role first. Keep the camera's own backup. Custom firmware can prevent startup, and recovery is not guaranteed. Never install the A7CR input on an A7R V.
+
+<a id="credits"></a>
+
+## 致谢 / Acknowledgements
+
+特别感谢 **大葱蘸大酱** 和 **Wenru Li** 为首次安装、固件生成和机内滤镜打下基础。也感谢分享配方、记录实验和反馈实拍问题的每一位贡献者。
+
+Thank you to the developers, photographers and testers who shared their code, presets and camera results.
+
+| 作者与项目 · Project | 贡献 · Contribution |
+| --- | --- |
+| [大葱蘸大酱 · DaCongJiang](https://github.com/DaCongJiang) · [A7R5 Studio v1.0](https://github.com/DaCongJiang/dacong-a7r5/tree/v1.0) | 首次安装引擎、更新器备份与读回。First-install engine, backup and readback. |
+| [Wenru Li · Liwenru88](https://github.com/Liwenru88) · [a7r5-rea](https://github.com/Liwenru88/a7r5-rea) | 固件容器、文件系统、图标编码、画幅和滤镜基础，初始 24 槽与[新版配方目录](https://github.com/Liwenru88/a7r5-rea/tree/7e5695a5df9db92d1940f2f2656100e888697b89/sony-r5-colorlab/filters)。Firmware tools, crops, icons and presets. |
+| [Michael · Hearts-Ace](https://github.com/Hearts-Ace) · [sony-a7r5-custom-firmware](https://github.com/Hearts-Ace/sony-a7r5-custom-firmware) · [sony-r5-colorlab](THIRD_PARTY.md#滤镜配方) | R5 画幅与色彩研究、经 REA 引入的组件和 142 款 ColorLab 配方。Crop and color research, components via REA and 142 presets. |
+| [Fishvivfish](https://github.com/fishvivfish) · [HNCS-Lightroom](https://github.com/fishvivfish/HNCS-Lightroom) | 两款本地 HNCS 实验配方的拟合参考。Reference for the two local HNCS approximations. |
+
+### 研究参考 / Research references
+
+- **Erlla** · [sony-a7m4-custom-firmware](https://github.com/Erlla/sony-a7m4-custom-firmware) — JPEG 主副图处理和 Windows 安装中断后的任务衔接。
+- **lzh2016** · [a7cr-fl23-research](https://github.com/lzh2016zzz/a7cr-fl23-research) — A7CR 的 FL2 / FL3 参数与状态研究。
+- **OsmotischeEnte** · [a7r5-openpano](https://github.com/OsmoticDuck/a7r5-openpano) — 宽幅取景、对焦点与追踪行为对照。
+- **QAQLeonard** · [a7c2-tools](https://github.com/QAQLeonard/a7c2-tools) — A7C II 滤镜和色彩参数研究，旧项目名为 a7c2-fl23-research。
+- **ma1co** · [fwtool.py](https://github.com/ma1co/fwtool.py) 与 **David Buchanan** · [fwtool.py](https://github.com/DavidBuchanan314/fwtool.py)、[ILCE-7M4-RE](https://github.com/DavidBuchanan314/ILCE-7M4-RE) — 上游项目参考的固件格式、引导与存储研究。
+
+## 源码与许可 / Source and licenses
+
+[构建说明](docs/build.md) · [生成核心](core/README.md) · [维护说明](core/MAINTAINERS.md) · [第三方声明](THIRD_PARTY.md) · [核心来源](core/THIRD_PARTY.md) · [上游声明](core/licenses/native12/THIRD_PARTY_NOTICES.md)
+
+本项目与 Sony 无隶属关系。前端与生成核心的原创部分采用 [PolyForm Noncommercial 1.0.0](LICENSE)，仅供非商业使用。独立的 [InstallBackend](InstallBackend/README.md) 采用 GPL-3.0-only。第三方组件、配方和素材沿用各自许可。仓库不提供索尼原厂固件或可直接安装的 DAT。
+
+Independent project, unaffiliated with Sony. The original frontend and core use PolyForm Noncommercial 1.0.0. The separate installation backend uses GPL-3.0-only. Third-party terms apply.
