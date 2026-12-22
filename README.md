@@ -19,8 +19,6 @@
 - **快门声**　修复自定义声与原声混播、漏声和切换时偶尔无法重选的问题。
 - **画幅标记**　画幅外保持黑色，画幅内的构图遮罩可调 16 档透明度。标记与画幅同一比例时，只保留边框和黑边。
 
-以上改动已通过电脑端检查，实机效果待确认。[查看测试范围](TESTS.md)
-
 <table>
   <tr>
     <td align="center" width="50%"><a href="docs/library.png"><img src="docs/library.png" width="460" alt="滤镜库左侧为 F01 到 F24，右侧按品牌和风格筛选配方" /></a><br /><sub><b>滤镜库 · Filter library</b></sub></td>
