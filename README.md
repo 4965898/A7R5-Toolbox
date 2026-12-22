@@ -17,8 +17,8 @@
 
 工作台默认跟随 Windows 显示语言，支持简体中文、繁體中文和 English。可在 **更多 → 语言 / Language** 手动切换，重新打开工作台后生效。R5 试用版修复了安装/更新页五类界面问题（换机检查入口、记录选择循环、日常更新前置提示、成功回执与旧回答冲突、读取历史失败无重试）。[翻译与维护](docs/i18n.md)
 
-> [!WARNING]
-> 0.9.6 R5 是试用版：首次安装的同一检查内跨端口/跨次枚举关联与“确认后到备份前换机”风险仍在，首次安装前请先只读验证；检查与确认期间勿换机或换端口。首次安装组件与原版首次准备流程未改。
+> [!NOTE]
+> 0.9.6 R5 为试用版；首次安装会写入机身，操作前请先备份并保持供电稳定。
 
 ## 0.9.5 更新 · 4.48 功能包
 
@@ -93,7 +93,7 @@
 
 [Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6) · [Build from source](docs/build.md) · [Credits](#credits)
 
-**0.9.6 R5 trial** adds English and Traditional Chinese alongside Simplified Chinese, and fixes five install/update UI paths. Open **More → Language** to override the Windows display language, then reopen Toolbox. The download above is the 0.9.6 R5 trial. First-install cross-enumeration hotplug and post-confirmation camera-swap risks remain; use read-only checks first and do not swap devices or ports during check or confirmation.
+**0.9.6 R5 trial** adds English and Traditional Chinese alongside Simplified Chinese, and fixes five install/update UI paths. Open **More → Language** to override the Windows display language, then reopen Toolbox. The download above is the 0.9.6 R5 trial. Back up before first-install and keep the camera powered during setup.
 
 Extract the full ZIP to a new folder and open `A7R5 Toolbox.exe`. The first-install component is included. If you already completed setup with an earlier Toolbox, skip it. You can edit filters and sounds offline with the camera disconnected.
 
