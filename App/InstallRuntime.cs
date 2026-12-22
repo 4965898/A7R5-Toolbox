@@ -39,13 +39,13 @@ internal sealed class InstallRuntime(string dataRoot)
     private static void Plain(string path)
     {
         if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-            throw new IOException("检测到链接或重定向目录。请保留任务记录，先检查本地组件。");
+            throw new IOException(Lang.Get("InstallRuntime.Plain.1"));
     }
 
     private static ZipArchive VerifiedZip(FileStream file)
     {
         if (file.Length != Bytes || !Convert.ToHexString(SHA256.HashData(file)).Equals(Digest, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("与已登记的 v1.0 原始 ZIP 不一致。请核对来源与版本，不要使用重新打包的文件。");
+            throw new InvalidDataException(Lang.Get("InstallRuntime.VerifiedZip.1"));
         file.Position = 0;
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         return new ZipArchive(file, ZipArchiveMode.Read, true, Encoding.GetEncoding(936));
@@ -62,18 +62,18 @@ internal sealed class InstallRuntime(string dataRoot)
             int count = await input.ReadAsync(buffer, token);
             if (count == 0) break;
             total += count;
-            if (total > Bytes) throw new InvalidDataException("组件文件过大，已停止。");
+            if (total > Bytes) throw new InvalidDataException(Lang.Get("InstallRuntime.Receive.1"));
             await output.WriteAsync(buffer.AsMemory(0, count), token);
             int percent = (int)(total * 100 / Bytes);
             if (percent != shown) progress?.Report(shown = percent);
         }
-        if (total != Bytes) throw new InvalidDataException("下载或复制未完成。可重新选择原版 ZIP。");
+        if (total != Bytes) throw new InvalidDataException(Lang.Get("InstallRuntime.Receive.2"));
     }
 
     public async Task Acquire(string? localZip, IProgress<int>? progress, CancellationToken token, bool repair = false)
     {
         using var lease = OperationLease.Acquire(Path.GetDirectoryName(parent)!);
-        if (Exists && !repair) throw new IOException("已有组件，请先检查运行组件，必要时选择修复。");
+        if (Exists && !repair) throw new IOException(Lang.Get("InstallRuntime.Acquire.1"));
         if (Exists) Plain(Root);
         Directory.CreateDirectory(parent);
         Plain(parent);
@@ -93,7 +93,7 @@ internal sealed class InstallRuntime(string dataRoot)
                 using var response = await client.GetAsync(Download, HttpCompletionOption.ResponseHeadersRead, token);
                 response.EnsureSuccessStatusCode();
                 if (response.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps)
-                    throw new IOException("下载连接未使用 HTTPS。");
+                    throw new IOException(Lang.Get("InstallRuntime.Acquire.2"));
                 await using var source = await response.Content.ReadAsStreamAsync(token);
                 await Receive(source, archive, progress, token);
             }
@@ -107,20 +107,20 @@ internal sealed class InstallRuntime(string dataRoot)
                     if (!Needed(entry.FullName)) continue;
                     string dest = Path.GetFullPath(entry.FullName,work);
                     if (!dest.StartsWith(work+Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException("组件路径异常。");
+                        throw new InvalidDataException(Lang.Get("InstallRuntime.Acquire.3"));
                     if (entry.Name.Length == 0) { Directory.CreateDirectory(dest); continue; }
                     Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                     entry.ExtractToFile(dest, overwrite:false);
                 }
                 var exe = Path.Combine(work, "A7R5-Studio", "A7R5Studio", "engine", "python", "pythonw.exe");
-                if (!File.Exists(exe)) throw new InvalidDataException("缺少组件解释器。");
+                if (!File.Exists(exe)) throw new InvalidDataException(Lang.Get("InstallRuntime.Acquire.4"));
                 VerifyRoot(work);
             }, token);
             token.ThrowIfCancellationRequested();
             string? previous = null;
             if (Exists)
             {
-                if (!repair) throw new IOException("组件目录发生变化，请重新检查。");
+                if (!repair) throw new IOException(Lang.Get("InstallRuntime.Acquire.5"));
                 Plain(Root);
                 previous = Path.Combine(parent,"previous-" + Guid.NewGuid().ToString("N"));
                 Directory.Move(Root, previous);
@@ -171,13 +171,13 @@ internal sealed class InstallRuntime(string dataRoot)
             if (!Needed(item.FullName)) continue;
             var path = Path.GetFullPath(item.FullName, root);
             if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("组件路径无效。");
+                throw new InvalidDataException(Lang.Get("InstallRuntime.VerifyRoot.1"));
             Plain(path);
             if (item.Name.Length == 0) continue;
             using var installed = File.OpenRead(path);
             using var original = item.Open();
             if (installed.Length != item.Length || !SHA256.HashData(installed).AsSpan().SequenceEqual(SHA256.HashData(original)))
-                throw new InvalidDataException("组件文件已变化，未打开程序。请保留任务目录与备份。");
+                throw new InvalidDataException(Lang.Get("InstallRuntime.VerifyRoot.2"));
         }
         
     }

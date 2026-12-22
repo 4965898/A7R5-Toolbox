@@ -33,7 +33,7 @@ internal static class Filters
         var data = JsonSerializer.Deserialize<Preset[]>(resource!)!;
         if (data.Length != 407 || data.Count(p=>p.V6!=null)!=250 ||
             data.Any(p => p.Values.Length != 1180 || (p.Upgrade is int to && ((uint)to>=data.Length || data[to].V6==null))))
-            throw new InvalidDataException("内置滤镜数据不完整。");
+            throw new InvalidDataException(Lang.Get("Filters.Load.1"));
         return data;
     }
     private static uint Crc(byte[] b)
@@ -89,11 +89,11 @@ internal static class Filters
             if(Items[target].V6==null) continue;
             string from=Keys[id], to=Keys[target];
             if(target!=id && next.Contains(target))
-                throw new InvalidDataException($"F{pos+1:00} 同步后将与另一槽重复。请先保留其中一槽。");
+                throw new InvalidDataException(Lang.F("Filters.Sync.1", pos+1));
             if(settings.TryGetValue(from,out var manual))
             {
                 if(target!=id && extensions.TryGetValue(to,out var existing) && !existing.SequenceEqual(manual))
-                    throw new InvalidDataException($"F{pos+1:00} 新旧配方分别有微调。请先导出备份再单独选择。");
+                    throw new InvalidDataException(Lang.F("Filters.Sync.2", pos+1));
                 extensions[to]=manual.ToArray();
                 preserved++;
             }
@@ -107,29 +107,29 @@ internal static class Filters
     }
     public static void ValidateExtension(byte[] x)
     {
-        if(x.Length!=28)throw new InvalidDataException("曲线数据长度不符。");
+        if(x.Length!=28)throw new InvalidDataException(Lang.Get("Filters.ValidateExtension.1"));
         int Word(int pos)=>BinaryPrimitives.ReadUInt16LittleEndian(x.AsSpan(pos));
         if(Word(0)>2 || (Word(0)==2 ? Word(2) is <256 or >1024 || Word(4) is <256 or >4096 || Word(6) is <256 or >4096
             : x.Skip(2).Take(6).Any(b=>b!=0)) || x.Skip(17).Any(b=>b!=0))
-            throw new InvalidDataException("v6 曲线或保留字段无效。");
+            throw new InvalidDataException(Lang.Get("Filters.ValidateExtension.2"));
         int[] lo=[-9,-9,-9,0,-9,0,1,0], hi=[9,9,9,9,9,9,5,9];
         for(int i=0;i<8;i++)
         {
             int value=unchecked((sbyte)x[9+i]);
             if((x[8]&(1<<i))==0 ? value!=0 : value<lo[i]||value>hi[i])
-                throw new InvalidDataException($"第 {i+1} 项微调与掩码或范围不匹配。");
+                throw new InvalidDataException(Lang.F("Filters.ValidateExtension.3", i+1));
         }
     }
     public static byte[] Pack(int[] slots,int format=0,Dictionary<string,byte[]>? extras=null)=>Encode(slots,false,format,extras);
     private static byte[] Encode(int[] slots,bool reading,int format,Dictionary<string,byte[]>? extras)
     {
-        if (slots.Length != 24 || slots.Any(i => i < -1 || i >= Items.Length)) throw new InvalidDataException("槽位不合法。");
+        if (slots.Length != 24 || slots.Any(i => i < -1 || i >= Items.Length)) throw new InvalidDataException(Lang.Get("Filters.Encode.1"));
         var used = slots.Where(i => i >= 0).ToArray();
-        if (used.Length == 0) throw new InvalidDataException("请先添加滤镜。");
-        if (!reading && used.Distinct().Count() != used.Length) throw new InvalidDataException("同一配方只能使用一次。");
+        if (used.Length == 0) throw new InvalidDataException(Lang.Get("Filters.Encode.2"));
+        if (!reading && used.Distinct().Count() != used.Length) throw new InvalidDataException(Lang.Get("Filters.Encode.3"));
         int v=format==0 ? (slots.Skip(12).Any(i=>i>=0)?5:4) : format;
-        if(v is <4 or >6 || (v==4 && slots.Skip(12).Any(i=>i>=0)))throw new InvalidDataException("版本不支持当前槽位。");
-        if(v<6 && extras?.Count>0)throw new InvalidDataException("保留扩展数据需要 v6。");
+        if(v is <4 or >6 || (v==4 && slots.Skip(12).Any(i=>i>=0)))throw new InvalidDataException(Lang.Get("Filters.Encode.4"));
+        if(v<6 && extras?.Count>0)throw new InvalidDataException(Lang.Get("Filters.Encode.5"));
         int stride=v==6?2476:Size;
         var b = new byte[Header + stride * used.Length];
         void Put(int at, int value) => BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(at), value);
@@ -156,31 +156,31 @@ internal static class Filters
     {
         version=data.Length>=12?BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(8)):0;
         extras=new();
-        if(version is <4 or >6)throw new InvalidDataException("未知格式，原文件与草稿保持不变。");
+        if(version is <4 or >6)throw new InvalidDataException(Lang.Get("Filters.ReadBank.1"));
         int stride=version==6?2476:Size;
         if (data.Length <= Header || data.Length > Header + stride * 24 || (data.Length - Header) % stride != 0)
-            throw new InvalidDataException("请选择 1 至 24 槽的 R5NATIVE.BIN。");
+            throw new InvalidDataException(Lang.Get("Filters.ReadBank.2"));
         int[] slots = Enumerable.Repeat(-1, 24).ToArray();
         var scratch = new byte[Size - 4];
         for (int i = Header; i < data.Length; i += stride)
         {
             int at = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(i)) - 1;
-            if (at is < 0 or >= 24 || slots[at] != -1) throw new InvalidDataException("槽号无效或重复。");
+            if (at is < 0 or >= 24 || slots[at] != -1) throw new InvalidDataException(Lang.Get("Filters.ReadBank.3"));
             for (int j = 0; j < Items.Length; j++)
             {
                 Array.Clear(scratch);
                 Record(scratch, Items[j]);
                 if (data.AsSpan(i + 4, 2444).SequenceEqual(scratch.AsSpan(0,2444))) { slots[at] = j; break; }
             }
-            if (slots[at] < 0) throw new InvalidDataException($"F{at + 1:00} 不在本地滤镜库中。已保留原草稿。");
+            if (slots[at] < 0) throw new InvalidDataException(Lang.F("Filters.ReadBank.4", at + 1));
             if(version==6)
             {
                 var ext=data[(i+2448)..(i+2476)];ValidateExtension(ext);
                 if(!extras.TryAdd(Keys[slots[at]],ext))
-                    throw new InvalidDataException("v6 同配方多次出现，无法安全分配微调，原件保持只读。");
+                    throw new InvalidDataException(Lang.Get("Filters.ReadBank.5"));
             }
         }
-        if (!Encode(slots, true,version,extras).SequenceEqual(data)) throw new InvalidDataException("文件头、顺序或校验码不匹配。");
+        if (!Encode(slots, true,version,extras).SequenceEqual(data)) throw new InvalidDataException(Lang.Get("Filters.ReadBank.6"));
         return slots;
     }
 }

@@ -11,8 +11,8 @@ internal sealed class SoundClip
     public bool Packed;
     private int offset, stride, bits, channels;
     public double Duration=>(End-Start)/(double)Rate;
-    private static void Check(bool ok,string message="声音文件结构不完整或不兼容。")
-    { if(!ok)throw new InvalidDataException(message); }
+    private static void Check(bool ok,string? message=null)
+    { if(!ok)throw new InvalidDataException(message ?? Lang.Get("SoundCodec.Check.1")); }
     private static void Put(byte[] b,int pos,int n)=>BitConverter.GetBytes(n).CopyTo(b,pos);
     private static uint Crc(byte[] b)
     {
@@ -34,23 +34,23 @@ internal sealed class SoundClip
             Check(b.Length>=736 && b.AsSpan(0,8).SequenceEqual("R5SNDF0\0"u8) && I(8)==1 && I(12)==416 && I(16)==b.Length
                 && I(20)==24000 && I(24) is >0 and <=48000 && I(32)==10 && I(36)==0 && !b.AsSpan(76,20).ContainsAnyExcept((byte)0));
             s.End=I(24);int n=I(28);
-            Check(n==((s.End+30)/31)*32 && b.Length==416+n*10 && BitConverter.ToUInt32(b,72)==Crc(b),"R5S 长度或头部校验不符。");
+            Check(n==((s.End+30)/31)*32 && b.Length==416+n*10 && BitConverter.ToUInt32(b,72)==Crc(b),Lang.Get("SoundCodec.Read.1"));
             s.Packed=true;
             for(int v=1;v<=10;v++)
             {
-                Check(SHA256.HashData(b.AsSpan(416+(v-1)*n,n)).AsSpan().SequenceEqual(b.AsSpan(64+32*v,32)),$"R5S 第 {v} 档校验失败。");
+                Check(SHA256.HashData(b.AsSpan(416+(v-1)*n,n)).AsSpan().SequenceEqual(b.AsSpan(64+32*v,32)),Lang.F("SoundCodec.Read.2", v));
                 var channel=s.Decode(v);if(v==10)s.Mono=channel;
             }
             return s;
         }
-        Check(name.EndsWith(".wav",StringComparison.OrdinalIgnoreCase)&&I(0)==0x46464952 && I(4)==b.Length-8 && I(8)==0x45564157,"请选择 PCM WAV 或 R5S。");
+        Check(name.EndsWith(".wav",StringComparison.OrdinalIgnoreCase)&&I(0)==0x46464952 && I(4)==b.Length-8 && I(8)==0x45564157,Lang.Get("SoundCodec.Read.3"));
         int pos=12, count=0;
         while(pos<b.Length){
             Check(pos<=b.Length-8);int tag=I(pos),n=I(pos+4);pos+=8;
             Check(n>=0&&n<=b.Length-pos);
             if(tag==0x20746d66)
             {
-                Check(n>=16 && s.stride==0 && H(pos)==1,"仅支持整数 PCM WAV，请先转换压缩或浮点音频。");
+                Check(n>=16 && s.stride==0 && H(pos)==1,Lang.Get("SoundCodec.Read.4"));
                 s.channels=H(pos+2);s.Rate=I(pos+4);s.stride=H(pos+12);s.bits=H(pos+14);
                 Check(s.channels is 1 or 2 && s.Rate is >=8000 and <=192000 && s.bits is 8 or 16 or 24 or 32 &&
                     s.stride==s.channels*s.bits/8 && I(pos+8)==s.stride*s.Rate);
@@ -59,7 +59,7 @@ internal sealed class SoundClip
             pos+=n+(n&1);
         }
         Check(pos==b.Length && count>0 && s.stride>0 && count%s.stride==0);
-        s.End=count/s.stride;Check(s.End<=60*s.Rate,"素材超过 60 秒，请先剪短。");s.Mono=new int[s.End];
+        s.End=count/s.stride;Check(s.End<=60*s.Rate,Lang.Get("SoundCodec.Read.5"));s.Mono=new int[s.End];
         int Value(int j)=>s.bits switch {8=>(b[j]-128)*256,16=>BitConverter.ToInt16(b,j),
             24=>((b[j]<<8)|(b[j+1]<<16)|(b[j+2]<<24))/65536,_=>I(j)/65536};
         for(int t=0;t<s.End;t++)
@@ -75,10 +75,10 @@ internal sealed class SoundClip
         var output=new int[Mono.Length==0?End:Mono.Length];
         for(int pos=416+(level-1)*n,t=0,stop=pos+n;pos<stop;pos+=32)
         {
-            int shift=Source[pos];Check(shift<=7,"声音块增益越界。");
+            int shift=Source[pos];Check(shift<=7,Lang.Get("SoundCodec.Decode.1"));
             for(int j=1;j<=31;j++,t++){
                 int sample=unchecked((sbyte)Source[pos+j])<<shift;
-                if(t<output.Length)output[t]=sample;else Check(sample==0,"尾部填充非零。");
+                if(t<output.Length)output[t]=sample;else Check(sample==0,Lang.Get("SoundCodec.Decode.2"));
             }
         }
         return output;
@@ -93,7 +93,7 @@ internal sealed class SoundClip
     }
     public byte[] Preview(int level,bool final)
     {
-        Check(level is >=1 and <=10 && End>Start && Duration<=2,"请将试听范围设为 0 至 2 秒内的有效片段。");
+        Check(level is >=1 and <=10 && End>Start && Duration<=2,Lang.Get("SoundCodec.Preview.1"));
         var raw=final ? Read("preview.R5S",Encode()).Decode(level) : Mono[Start..End];
         var pcm=new byte[2*raw.Length];
         for(int i=0;i<raw.Length;i++)BitConverter.TryWriteBytes(pcm.AsSpan(i*2),(short)(final?raw[i]:raw[i]*level/20));
@@ -128,12 +128,12 @@ internal sealed class SoundClip
     }
     public byte[] Encode()
     {
-        Check(Start>=0&&End<=Mono.Length && End>Start&&Duration<=2,"片段必须大于 0 且不超过 2 秒。");
+        Check(Start>=0&&End<=Mono.Length && End>Start&&Duration<=2,Lang.Get("SoundCodec.Encode.1"));
         if(Packed&&Start==0&&End==Mono.Length)return Source;
         int[] samples=Packed?Mono[Start..End]:Resample();
         var wav=Packed?Wave(24000,1,16,samples.SelectMany(x=>BitConverter.GetBytes((short)x)).ToArray()):
             Start==0 && End==Mono.Length?Source:Wave(Rate,channels,bits,Source[(offset+Start*stride)..(offset+End*stride)]);
-        Check(wav.Length<=1048576,"送入编码器的 WAV 不能超过 1 MiB，请缩短片段或转换格式。");
+        Check(wav.Length<=1048576,Lang.Get("SoundCodec.Encode.2"));
         int n=((samples.Length+30)/31)*32;
         byte[] b=new byte[416+10*n];"R5SNDF0"u8.CopyTo(b);
         Put(b,8,1);Put(b,12,416);Put(b,16,b.Length);Put(b,20,24000);Put(b,24,samples.Length);Put(b,28,n);Put(b,32,10);

@@ -7,6 +7,14 @@ public sealed partial class MainWindow
 {
     private FirstInstallPreference InstallPreference => new(InstallData());
 
+    // A constrained WinUI dialog can clip a tall panel without making it scrollable.
+    private static ScrollViewer InstallDialogBody(StackPanel body) => new()
+    {
+        Content = body,
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+    };
+
     private async Task<int> AskFirstInstall()
     {
         string? guidance = null;
@@ -42,35 +50,37 @@ public sealed partial class MainWindow
             return button;
         }
 
-        Choice("已完成首次安装", "这台相机已经使用过旧版自定义固件，或已完成首次准备。", FirstInstallPreference.Completed);
-        Choice("尚未进行首次安装", "这台相机一直使用原厂固件，未进行过首次准备。", FirstInstallPreference.NotDone);
-        Choice("不确定", "忘记了之前的操作，或曾经安装中断。", FirstInstallPreference.Unsure);
-        Choice("暂时跳过", "我想先体验工作台，编辑滤镜或快门声音。", FirstInstallPreference.Skipped);
+        Choice(Lang.Get("FirstInstallWelcome.AskFirstInstall.1"), Lang.Get("FirstInstallWelcome.AskFirstInstall.2"), FirstInstallPreference.Completed);
+        Choice(Lang.Get("FirstInstallWelcome.AskFirstInstall.3"), Lang.Get("FirstInstallWelcome.AskFirstInstall.4"), FirstInstallPreference.NotDone);
+        Choice(Lang.Get("FirstInstallWelcome.AskFirstInstall.5"), Lang.Get("FirstInstallWelcome.AskFirstInstall.6"), FirstInstallPreference.Unsure);
+        Choice(Lang.Get("FirstInstallWelcome.AskFirstInstall.7"), Lang.Get("FirstInstallWelcome.AskFirstInstall.8"), FirstInstallPreference.Skipped);
 
         dialog = new ContentDialog
         {
             XamlRoot = Root.XamlRoot,
-            Title = "这台相机之前完成过首次安装吗？",
-            Content = new StackPanel
+            Title = Lang.Get("FirstInstallWelcome.AskFirstInstall.9"),
+            Content = InstallDialogBody(new StackPanel
             {
                 Spacing = 12,
                 Children =
                 {
-                    Note("包括使用旧版 A7R5 Toolbox 完成的首次安装。更新工作台或更换电脑后，请根据相机的实际状态选择。"),
+                    Note(Lang.Get("FirstInstallWelcome.AskFirstInstall.10")),
                     choices,
-                    Note("此选择仅用于调整工作台引导，不会对相机进行任何操作，之后可随时更改。")
+                    Note(Lang.Get("FirstInstallWelcome.AskFirstInstall.11"))
                 }
-            },
-            CloseButtonText = "关闭",
+            }),
+            CloseButtonText = Lang.Get("FirstInstallWelcome.AskFirstInstall.12"),
             DefaultButton = ContentDialogButton.None
         };
         await dialog.ShowAsync();
-        int page = InstallPreference.Answer(guidance ?? FirstInstallPreference.Skipped);
-        if (!InstallPreference.Saved)
-            Tell("本机偏好未保存",
-                "本次选择仍会生效，但无法写入 first-install.json，下次可能再次询问。"
-                + "请确认没有同时运行两个 Toolbox，或检查该目录权限。"
-                + (InstallPreference.SaveError is { Length: > 0 } detail ? "\n" + detail : ""),
+        // Saved and SaveError belong to the instance that handled this answer.
+        var preference = InstallPreference;
+        int page = preference.Answer(guidance ?? FirstInstallPreference.Skipped);
+        if (!preference.Saved)
+            Tell(Lang.Get("FirstInstallWelcome.AskFirstInstall.13"),
+                Lang.Get("FirstInstallWelcome.AskFirstInstall.14")
+                + Lang.Get("FirstInstallWelcome.AskFirstInstall.15")
+                + (preference.SaveError is { Length: > 0 } detail ? "\n" + detail : ""),
                 InfoBarSeverity.Warning);
         return page;
     }

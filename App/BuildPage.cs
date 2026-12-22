@@ -36,9 +36,9 @@ public sealed partial class MainWindow
     }
     private static async Task OpenFolder(string folder)
     {
-        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException("原来的保存目录已移动或不存在，请检查本地文件。");
+        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(Lang.Get("BuildPage.OpenFolder.1"));
         if (!await Launcher.LaunchFolderAsync(await StorageFolder.GetFolderFromPathAsync(folder)))
-            throw new IOException("无法打开文件夹。请使用显示的完整路径手动打开。");
+            throw new IOException(Lang.Get("BuildPage.OpenFolder.2"));
     }
     private async void Begin(object s, RoutedEventArgs e) => await Guard(async () =>
     {
@@ -47,17 +47,17 @@ public sealed partial class MainWindow
         LocalFolder(folder);
         if (active != null)
             await core.Call(["plan", "--camera=" + name, "--target", main, "--rescue", rescue]);
-        var content = Stack(TitleText($"{name}   ·   当前 {v}"),
-            Note($"功能包显示 {main}　内容 4.48 · 声音、v6 滤镜 · {FeatureLabel(Selection)}\n恢复包显示 {rescue}　备用，恢复 4.44 功能，不支持声音与 v6 滤镜"),
-            Note("保存位置\n" + folder),
-            Note("只在电脑上生成文件，机身版本不会自动更新。原厂相机可能拒绝自定义固件，恢复包也不能保证修复无法启动的机身。"));
-        if (Selection != 15) content.Children.Add(Note("自选组合仅经过电脑端校验，尚未实机验证。请勿直接上机。"));
-        if (active == null) content.Children.Add(Note("将按上面的别名和版本建立本地机身记录。"));
-        if (await Dialog("确认生成两份固件", content, "开始生成") != ContentDialogResult.Primary) return;
+        var content = Stack(TitleText(Lang.F("BuildPage.Begin.1", name, v)),
+            Note(Lang.F("BuildPage.Begin.2", main, FeatureLabel(Selection), rescue)),
+            Note(Lang.Get("BuildPage.Begin.3") + folder),
+            Note(Lang.Get("BuildPage.Begin.4")));
+        if (Selection != 15) content.Children.Add(Note(Lang.Get("BuildPage.Begin.5")));
+        if (active == null) content.Children.Add(Note(Lang.Get("BuildPage.Begin.6")));
+        if (await Dialog(Lang.Get("BuildPage.Begin.7"), content, Lang.Get("BuildPage.Begin.8")) != ContentDialogResult.Primary) return;
         if (active == null)
         {
             if ((await core.Call(["list"])).EnumerateArray().Any(i => i.TextOf("name") == name))
-                throw new InvalidOperationException("其他窗口刚登记了这个名称，请重新选择。");
+                throw new InvalidOperationException(Lang.Get("BuildPage.Begin.9"));
             await core.Call(["profile", "--camera=" + name, "--current", v]);
             var mode = Mode.SelectedIndex;
             await Reload(name);
@@ -70,11 +70,11 @@ public sealed partial class MainWindow
     private async Task GeneratePair(string name, string v, string main, string rescue, string folder)
     {
         UseBuilder(false);
-        Header("正在生成固件", $"{name}    ·    功能包 {main}   /   恢复包 {rescue}");
+        Header(Lang.Get("BuildPage.GeneratePair.1"), Lang.F("BuildPage.GeneratePair.2", name, main, rescue));
         var progress = new ProgressBar { Maximum = 9, Minimum = 0, IsIndeterminate = true };
-        var stage = TitleText("正在准备本地文件");
-        var detail = Note("完成后会分别读回两份文件。请保持原厂文件和保存目录可用。");
-        var cancel = new Button { Content = "取消生成" };
+        var stage = TitleText(Lang.Get("BuildPage.GeneratePair.3"));
+        var detail = Note(Lang.Get("BuildPage.GeneratePair.4"));
+        var cancel = new Button { Content = Lang.Get("BuildPage.GeneratePair.5") };
         string flag = Path.Combine(Path.GetTempPath(), "R5-" + Guid.NewGuid().ToString("N") + ".cancel");
         cancelFile = flag;
         cancel.Click += (_, _) =>
@@ -83,8 +83,8 @@ public sealed partial class MainWindow
             {
                 using var signal = File.Open(flag, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
                 cancel.IsEnabled = false;
-                stage.Text = "正在取消，请等待当前步骤结束";
-                detail.Text = "工具会自动清理未完成的文件。";
+                stage.Text = Lang.Get("BuildPage.GeneratePair.6");
+                detail.Text = Lang.Get("BuildPage.GeneratePair.7");
             }
             catch (Exception ex) { Error(ex); }
         };
@@ -105,7 +105,7 @@ public sealed partial class MainWindow
         catch (OperationCanceledException)
         {
             await Visit(FirstInstallPreference.BuilderTab);
-            Tell("已取消生成", "本批次未交付，已保留之前的文件和记录。");
+            Tell(Lang.Get("BuildPage.GeneratePair.8"), Lang.Get("BuildPage.GeneratePair.9"));
         }
         catch { await Visit(FirstInstallPreference.BuilderTab); throw; }
         finally
@@ -118,32 +118,32 @@ public sealed partial class MainWindow
     private void ResultPage(JsonElement pair)
     {
         UseBuilder(false);
-        Header("两份固件均已校验通过", "电脑上的文件已核对。机身能否安装取决于更新环境，当前版本未变。");
+        Header(Lang.Get("BuildPage.ResultPage.1"), Lang.Get("BuildPage.ResultPage.2"));
         string dir = pair.TextOf("directory");
-        Other.Children.Add(Card(TitleText("下一步   ·   首次安装"),
-            Note("原厂机可检查设备和已有任务。已确认兼容的机身可准备存储卡。"),
-            ActionButton("查看本次安装步骤", () => ShowInstall(pair.TextOf("batch")), true)));
+        Other.Children.Add(Card(TitleText(Lang.Get("BuildPage.ResultPage.3")),
+            Note(Lang.Get("BuildPage.ResultPage.4")),
+            ActionButton(Lang.Get("BuildPage.ResultPage.5"), () => ShowInstall(pair.TextOf("batch")), true)));
         foreach (var item in pair.GetProperty("artifacts").EnumerateArray())
         {
             var role = item.TextOf("role");
             string version = item.TextOf("version");
             string file = Path.Combine(dir, item.TextOf("file"));
-            string description = role == "main" ? ContentLabel(item.TextOf("baseline")) : "仅在需要恢复拍摄时备用。请单独保管，无需连续安装两包。";
-            var title = TitleText($"{Label(role)}   {version}     ·     内容基于 {item.TextOf("baseline")}");
+            string description = role == "main" ? ContentLabel(item.TextOf("baseline")) : Lang.Get("BuildPage.ResultPage.6");
+            var title = TitleText(Lang.F("BuildPage.ResultPage.7", Label(role), version, item.TextOf("baseline")));
             if (role == "main") title.Foreground = ColorOf("Teal");
             Other.Children.Add(Card(title, Note(description), Note(item.TextOf("file")),
-                Row(ActionButton("打开" + Label(role) + "文件夹", () => OpenFolder(Path.GetDirectoryName(file)!), role == "main"),
-                    ActionButton("查看校验信息", async () => { await Dialog("校验信息", Details(item)); }))));
+                Row(ActionButton(Lang.Get("BuildPage.ResultPage.8") + Label(role) + Lang.Get("BuildPage.ResultPage.9"), () => OpenFolder(Path.GetDirectoryName(file)!), role == "main"),
+                    ActionButton(Lang.Get("BuildPage.ResultPage.10"), async () => { await Dialog(Lang.Get("BuildPage.ResultPage.11"), Details(item)); }))));
         }
-        Other.Children.Add(Card(TitleText("保存位置"), Note(dir), Row(
-            ActionButton("查看本次文件", () => OpenFolder(dir)), ActionButton("返回生成页", () => Visit(FirstInstallPreference.BuilderTab)))));
+        Other.Children.Add(Card(TitleText(Lang.Get("BuildPage.ResultPage.12")), Note(dir), Row(
+            ActionButton(Lang.Get("BuildPage.ResultPage.13"), () => OpenFolder(dir)), ActionButton(Lang.Get("BuildPage.ResultPage.14"), () => Visit(FirstInstallPreference.BuilderTab)))));
     }
     private static StackPanel Details(JsonElement item)
     {
         var s = Stack(TitleText(Label(item.TextOf("role")) + " " + item.TextOf("version")),
-            Note("功能基线  " + ContentLabel(item.TextOf("baseline"))), Note("SHA-256\n" + item.TextOf("sha256")));
-        if (item.TryGetProperty("frames", out var frames)) s.Children.Add(Note($"校验帧数   {frames.GetInt32():N0}"));
-        if (item.TryGetProperty("members", out var members)) s.Children.Add(Note($"比对成员   {members.GetInt32():N0}"));
+            Note(Lang.Get("BuildPage.Details.1") + ContentLabel(item.TextOf("baseline"))), Note("SHA-256\n" + item.TextOf("sha256")));
+        if (item.TryGetProperty("frames", out var frames)) s.Children.Add(Note(Lang.F("BuildPage.Details.2", frames.GetInt32())));
+        if (item.TryGetProperty("members", out var members)) s.Children.Add(Note(Lang.F("BuildPage.Details.3", members.GetInt32())));
         return s;
     }
 }

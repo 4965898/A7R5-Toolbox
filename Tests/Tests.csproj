@@ -23,4 +23,10 @@
   <EmbeddedResource Include="../App/Assets/filters.json" LogicalName="Filters.json"/>
   <Compile Include="../App/CoreClient.cs" Link="CoreClient.cs"/>
 </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../App/Lang.cs" Link="Lang.cs" />
+    <EmbeddedResource Include="../App/Strings/zh-Hans.json" WithCulture="false" LogicalName="Toolbox.zh-Hans.json" />
+    <EmbeddedResource Include="../App/Strings/zh-Hant.json" WithCulture="false" LogicalName="Toolbox.zh-Hant.json" />
+    <EmbeddedResource Include="../App/Strings/en.json" WithCulture="false" LogicalName="Toolbox.en.json" />
+  </ItemGroup>
 </Project>

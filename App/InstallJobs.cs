@@ -17,7 +17,7 @@ internal static class OperationLease
         }
         catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33)
         {
-            throw new IOException("另一个窗口正在执行任务。请等待该任务结束，勿重复操作。", e);
+            throw new IOException(Lang.Get("InstallJobs.Acquire.1"), e);
         }
     }
 }
@@ -26,7 +26,7 @@ internal sealed record InstallJob(string Folder, string Camera, string Stage, st
 {
     public bool Affects(string? camera) => Unresolved &&
         (string.IsNullOrWhiteSpace(camera) || string.IsNullOrWhiteSpace(Camera) || Camera == camera);
-    public string Description => $"{Path.GetFileName(Folder)}   ·   {(Camera.Length == 0 ? "未关联机身" : Camera)}   ·   {Stage}";
+    public string Description => $"{Path.GetFileName(Folder)}   ·   {(Camera.Length == 0 ? Lang.Get("InstallJobs.Description.1") : Camera)}   ·   {Stage}";
     public bool HasBackup
     {
         get
@@ -48,18 +48,18 @@ internal sealed record InstallJob(string Folder, string Camera, string Stage, st
         var dir = Path.Combine(Folder, "backup");
         Plain(Folder); Plain(dir);
         var state = StudioReceipt.Check(Path.Combine(dir, "result.json"));
-        if (state == StudioStep.Prepared) throw new InvalidDataException("这不是备份回执。");
+        if (state == StudioStep.Prepared) throw new InvalidDataException(Lang.Get("InstallJobs.VerifyBackup.1"));
         return state;
     }
     private static void Plain(string path)
     {
         if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-            throw new IOException("任务目录或文件为链接，无法核实。");
+            throw new IOException(Lang.Get("InstallJobs.Plain.1"));
     }
     private static JsonElement Read(string path)
     {
         Plain(path);
-        if (new FileInfo(path).Length is <= 0 or > 4194304) throw new InvalidDataException("回执大小异常。");
+        if (new FileInfo(path).Length is <= 0 or > 4194304) throw new InvalidDataException(Lang.Get("InstallJobs.Read.1"));
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         return doc.RootElement.Clone();
     }
@@ -96,7 +96,7 @@ internal sealed record InstallJob(string Folder, string Camera, string Stage, st
         string backupDir = Path.Combine(folder,"backup");
         bool backupExists = Path.Exists(backupDir), updateExists = Path.Exists(Path.Combine(folder,"update"));
         bool evidence = backupExists || updateExists;
-        InstallJob Unknown() => new(folder, camera, "结果待核实", "缺少完整回执。请保留任务和备份，勿继续安装。", true);
+        InstallJob Unknown() => new(folder, camera, Lang.Get("InstallJobs.Load.1"), Lang.Get("InstallJobs.Load.2"), true);
         try
         {
             Plain(folder);
@@ -108,37 +108,37 @@ internal sealed record InstallJob(string Folder, string Camera, string Stage, st
             var assignment = Path.Combine(folder, "local-camera.json");
             if (camera.Length == 0 && File.Exists(assignment)) camera = Read(assignment).TextOf("camera");
             if (!started && (evidence || Path.Exists(Path.Combine(folder,"summary.json")))) return Unknown();
-            if (!started) return new(folder, camera, "未启动", "尚未启动或已取消管理员确认。", false);
+            if (!started) return new(folder, camera, Lang.Get("InstallJobs.Load.3"), Lang.Get("InstallJobs.Load.4"), false);
             var result = Read(Path.Combine(folder,"summary.json"));
             var state = result.TextOf("state");
             var stage = result.TextOf("stage");
             var message = result.TextOf("message");
             bool update = updateExists || stage == "update" || Flag(result,"write_result_unknown");
             if (Prepared(result))
-                return new(folder,camera,"准备完成",message,false) { IsPrepared = true };
+                return new(folder,camera,Lang.Get("InstallJobs.Load.5"),message,false) { IsPrepared = true };
             if (!update && Flag(result,"task_complete",false))
             {
                 if (stage=="preflight" && Flag(result,"device_IO",false) && !backupExists)
-                    return new(folder,camera,"未开始备份",message,false);
+                    return new(folder,camera,Lang.Get("InstallJobs.Load.6"),message,false);
                 if (stage is "backup" or "backup-check" or "manifest" or "continuity")
                 {
                     Plain(backupDir);
                     var raw = Read(Path.Combine(backupDir,"result.json"));
                     if (stage == "backup" && NeverAttempted(raw, backupDir))
-                        return new(folder,camera,"未开始备份",message,false);
+                        return new(folder,camera,Lang.Get("InstallJobs.Load.6"),message,false);
                     bool confirmed = state == "stopped-before-write" && Flag(result,"USB_recovered") && Flag(result,"can_replug");
                     bool legacy = stage != "backup-check" && (state is "" or "incomplete")
                         && !result.TryGetProperty("USB_recovered", out _) && !result.TryGetProperty("can_replug", out _);
                     if ((confirmed || legacy) && ReturnedFromBackup(raw))
-                        return new(folder,camera,"写入前已停止",message,false);
+                        return new(folder,camera,Lang.Get("InstallJobs.Load.7"),message,false);
                     if (stage=="backup" && state=="incomplete" && BackupFailure.FromReceipt(raw) is { } diagnosis)
-                        return new(folder,camera,"备份中断",diagnosis.Description
-                            + "未进入更新器写入。请保留供电、连接和任务记录，勿重复安装。",true)
+                        return new(folder,camera,Lang.Get("InstallJobs.Load.8"),diagnosis.Description
+                            + Lang.Get("InstallJobs.Load.9"),true)
                             { Feedback = diagnosis.Feedback };
                 }
             }
-            return new(folder,camera,update ? "写入结果待核实" : stage=="recovery" ? "连接待核实" : "备份结果待核实",
-                message.Length==0 ? "请保留任务，勿重复安装。" : message,true);
+            return new(folder,camera,update ? Lang.Get("InstallJobs.Load.10") : stage=="recovery" ? Lang.Get("InstallJobs.Load.11") : Lang.Get("InstallJobs.Load.12"),
+                message.Length==0 ? Lang.Get("InstallJobs.Load.13") : message,true);
         }
         catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException
             or JsonException or InvalidOperationException or KeyNotFoundException)
@@ -147,7 +147,7 @@ internal sealed record InstallJob(string Folder, string Camera, string Stage, st
     public void Associate(string name)
     {
         if (!Unresolved || Camera.Length != 0 || string.IsNullOrWhiteSpace(name))
-            throw new InvalidDataException("请先核实本次任务对应的机身。");
+            throw new InvalidDataException(Lang.Get("InstallJobs.Associate.1"));
         Plain(Folder);
         using var f = new FileStream(Path.Combine(Folder,"local-camera.json"),FileMode.CreateNew,FileAccess.Write);
         JsonSerializer.Serialize(f, new {camera=name});

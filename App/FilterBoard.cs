@@ -19,68 +19,72 @@ internal sealed partial record Preset
     };
     public string Category => Group switch
     {
-        "Fuji Negative" => "胶片负片",
-        "Fuji Positive" => "胶片正片",
-        "富士数码" => "数码模拟",
+        "Fuji Negative" => Lang.Get("FilterBoard.Category.1"),
+        "Fuji Positive" => Lang.Get("FilterBoard.Category.2"),
+        "富士数码" => Lang.Get("FilterBoard.Category.3"),
         "富士数码-gfx100s2" => "GFX100S II",
         "富士数码-xe5" => "X-E5",
-        "Classic BW" => "经典黑白",
-        "Niche BW" => "小众黑白",
-        "Other" => "其他",
-        "HNCS" => "本地拟合",
-        "Kodachrome" => "Kodachrome 系列",
-        _ => Group
+        "Classic BW" => Lang.Get("FilterBoard.Category.4"),
+        "Niche BW" => Lang.Get("FilterBoard.Category.5"),
+        "Other" => Lang.Get("FilterBoard.Category.6"),
+        "HNCS" => Lang.Get("FilterBoard.Category.7"),
+        "Kodachrome" => Lang.Get("FilterBoard.Category.8"),
+        _ => Lang.Message(Group)
     };
-    public string Title
+    public string Title => Lang.Message(FormatTitle(true));
+    internal string SortTitle => FormatTitle(false);
+    private string FormatTitle(bool display)
     {
-        get
+        string Label(string key) => display ? Lang.Get(key) : Lang.Original(key);
+        if (Group == "HNCS")
         {
-            if (Group == "HNCS") return Short+" · "+Name.Split(" / ")[^1];
-            if (Group == "随包精选")
-            {
-                var title = Name.Split('·')[0][2..].Trim();
-                if (Short == "NRTP") return "丰富色调人像";
-                return title == "GR" ? "GR " + Short[2..] : title;
-            }
-            var result = Regex.Replace(Name, @"^(Elite )?(Canon|Nikon|Ricoh|Leica|Kodak|Fuji|LL)\s+|^理光", "", RegexOptions.IgnoreCase);
-            return Regex.Replace(result, @"(Portra|Ektachrome|Provia|Velvia|Superia|Gold|Ektar|Pro)(?=\d)", "$1 ", RegexOptions.IgnoreCase)
-                .Replace("(linear)", "（线性）").Trim();
+            var suffix = Name.Split(" / ")[^1];
+            return Short+" · "+(display ? Lang.Message(suffix) : suffix);
         }
+        if (Group == "随包精选")
+        {
+            var title = Name.Split('·')[0][2..].Trim();
+            if (Short == "NRTP") return Label("FilterBoard.Title.1");
+            return title == "GR" ? "GR " + Short[2..] : title;
+        }
+        var result = Regex.Replace(Name, @"^(Elite )?(Canon|Nikon|Ricoh|Leica|Kodak|Fuji|LL)\s+|^理光", "", RegexOptions.IgnoreCase);
+        return Regex.Replace(result, @"(Portra|Ektachrome|Provia|Velvia|Superia|Gold|Ektar|Pro)(?=\d)", "$1 ", RegexOptions.IgnoreCase)
+            .Replace("(linear)", Label("FilterBoard.Title.2")).Trim();
     }
     public string Hint => Group switch
     {
-        "随包精选" => Name.Split('·')[^1].Trim(),
-        "HNCS" => Short.StartsWith("HNCS-C") ? "保留中灰亮度" : "中间调更深",
+        "随包精选" => Lang.Message(Name.Split('·')[^1].Trim()),
+        "HNCS" => Short.StartsWith("HNCS-C") ? Lang.Get("FilterBoard.Hint.1") : Lang.Get("FilterBoard.Hint.2"),
         _ => Title.ToLowerInvariant() switch
         {
-            "portrait" => "人像",
-            "portrait snapshot" => "人像抓拍",
-            "portrait studio" => "影棚人像",
-            "rich tone portrait" => "丰富色调人像",
-            "landscape" => "风光",
-            "neutral" => "中性",
-            "standard" => "标准",
-            "faithful" => "忠实",
-            "fine detail" => "精细细节",
-            "nostalgia" => "怀旧",
-            "bleach bypass" => "漂白旁路",
-            "flat" => "平淡",
-            "vivid" => "鲜明",
-            "dream" => "梦幻",
-            "twilight" => "暮色",
-            "autumn hues" => "秋色",
-            "bleached" => "漂白",
-            "denim" => "丹宁",
-            "chrome" => "铬色",
-            "teal" => "青色",
-            "nostalgic neg." => "怀旧负片",
-            "classic neg." => "经典负片",
+            "portrait" => Lang.Get("FilterBoard.Hint.3"),
+            "portrait snapshot" => Lang.Get("FilterBoard.Hint.4"),
+            "portrait studio" => Lang.Get("FilterBoard.Hint.5"),
+            "rich tone portrait" => Lang.Get("FilterBoard.Title.1"),
+            "landscape" => Lang.Get("FilterBoard.Hint.6"),
+            "neutral" => Lang.Get("FilterBoard.Hint.7"),
+            "standard" => Lang.Get("FilterBoard.Hint.8"),
+            "faithful" => Lang.Get("FilterBoard.Hint.9"),
+            "fine detail" => Lang.Get("FilterBoard.Hint.10"),
+            "nostalgia" => Lang.Get("FilterBoard.Hint.11"),
+            "bleach bypass" => Lang.Get("FilterBoard.Hint.12"),
+            "flat" => Lang.Get("FilterBoard.Hint.13"),
+            "vivid" => Lang.Get("FilterBoard.Hint.14"),
+            "dream" => Lang.Get("FilterBoard.Hint.15"),
+            "twilight" => Lang.Get("FilterBoard.Hint.16"),
+            "autumn hues" => Lang.Get("FilterBoard.Hint.17"),
+            "bleached" => Lang.Get("FilterBoard.Hint.18"),
+            "denim" => Lang.Get("FilterBoard.Hint.19"),
+            "chrome" => Lang.Get("FilterBoard.Hint.20"),
+            "teal" => Lang.Get("FilterBoard.Hint.21"),
+            "nostalgic neg." => Lang.Get("FilterBoard.Hint.22"),
+            "classic neg." => Lang.Get("FilterBoard.Hint.23"),
             _ => Category
         }
     };
-    public string Description => string.Join(" · ", new[] { Brand, Title, Hint, Category, Short }.Distinct());
+    public string Description => string.Join(" · ", new[] { Lang.Message(Brand), Title, Hint, Category, Short }.Distinct());
     public bool Matches(string[] words) => words.Length == 0 || words.All(word =>
-        $"{Description} {Group} {Name} {Aliases}".Contains(word, StringComparison.OrdinalIgnoreCase));
+        $"{Description} {Brand} {Group} {Name} {Aliases}".Contains(word, StringComparison.OrdinalIgnoreCase));
 }
 
 internal enum Arrange { Brand, Short, Group, Compact }
@@ -126,7 +130,7 @@ internal sealed class FilterBoard
     public void Set(int[] next, int at = 0, bool restore = false)
     {
         if (next.Length != 24 || next.Any(i => i < -1 || i >= Filters.Items.Length) || (uint)at >= 24)
-            throw new InvalidDataException("无效的滤镜编排。");
+            throw new InvalidDataException(Lang.Get("FilterBoard.Set.1"));
         if (restore) history.Clear();
         else if (!Slots.SequenceEqual(next)) Remember();
         Slots = next.ToArray();
@@ -185,7 +189,7 @@ internal sealed class FilterBoard
         Preset Get(int i) => Filters.Items[Slots[i]];
         var order = (method switch
         {
-            Arrange.Brand => ids.OrderBy(i => Get(i).Brand, ByName).ThenBy(i => Get(i).Title, ByName),
+            Arrange.Brand => ids.OrderBy(i => Get(i).Brand, ByName).ThenBy(i => Get(i).SortTitle, ByName),
             Arrange.Short => ids.OrderBy(i => Get(i).Short, ByName).ThenBy(i => Get(i).Name, ByName),
             Arrange.Group => ids.OrderBy(i => Get(i).Group, ByName).ThenBy(i => Get(i).Short, ByName).ThenBy(i => Get(i).Name, ByName),
             _ => ids

@@ -12,6 +12,7 @@ Check(Problem("4.44", "4.45", "4.46") == null && Problem("4.96", "4.97", "4.98")
 Check(Problem("4.44", "4.45", "4.44") != null && Problem("4.97", "4.98", "4.99") != null, "恢复版顺序和预留版本");
 Check(!VersionOk("4.5") && !VersionOk(" 4.4") && !VersionOk("4.０４"), "拒绝歧义输入");
 FirstInstallChecks.Run(Check);
+LanguageChecks.Run(Check);
 
 string Hash(byte[] raw) => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(raw));
 var original = Filters.Pack(Filters.Defaults());

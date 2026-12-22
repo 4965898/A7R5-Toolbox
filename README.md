@@ -4,14 +4,21 @@
   <p><strong>Sony A7R V 的 Windows 工作台 · 首次准备、固件生成、24 槽滤镜与自定义快门声</strong><br />
   Set up your Sony A7R V, build firmware, arrange 24 filter slots and edit shutter sounds.</p>
   <p>
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.5"><img src="docs/toolbox.svg" alt="Toolbox v0.9.5" /></a>
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6"><img src="docs/toolbox.svg" alt="Toolbox v0.9.6 R5" /></a>
     <img src="docs/windows.svg" alt="Windows 10 / 11 x64" />
     <img src="docs/ui.svg" alt="WinUI 3" />
     <a href="LICENSE"><img src="docs/license.svg" alt="PolyForm Noncommercial 1.0.0" /></a>
   </p>
-  <p><a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.5/A7R5-Toolbox-0.9.5-Windows-x64-Portable.zip"><strong>下载 Windows 便携版 · Download ZIP</strong></a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.5/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases">历史版本</a></p>
+  <p><a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.6/A7R5-Toolbox-0.9.6-Windows-x64-Portable-R5.zip"><strong>下载 Windows 便携版 · Download ZIP</strong></a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.6/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases">历史版本</a></p>
   <p><a href="#start">快速上手</a>　·　<a href="docs/guide.md">使用指南</a>　·　<a href="#notes">研究笔记</a>　·　<a href="#credits">致谢</a>　·　<a href="#english">English</a></p>
 </div>
+
+## 0.9.6 R5 试用版 · 界面语言与首次安装界面
+
+工作台默认跟随 Windows 显示语言，支持简体中文、繁體中文和 English。可在 **更多 → 语言 / Language** 手动切换，重新打开工作台后生效。R5 试用版修复了安装/更新页五类界面问题（换机检查入口、记录选择循环、日常更新前置提示、成功回执与旧回答冲突、读取历史失败无重试）。[翻译与维护](docs/i18n.md)
+
+> [!WARNING]
+> 0.9.6 R5 是试用版：首次安装的同一检查内跨端口/跨次枚举关联与“确认后到备份前换机”风险仍在，首次安装前请先只读验证；检查与确认期间勿换机或换端口。首次安装组件与原版首次准备流程未改。
 
 ## 0.9.5 更新 · 4.48 功能包
 
@@ -84,7 +91,9 @@
 
 ## English
 
-[Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.5) · [Build from source](docs/build.md) · [Credits](#credits)
+[Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6) · [Build from source](docs/build.md) · [Credits](#credits)
+
+**0.9.6 R5 trial** adds English and Traditional Chinese alongside Simplified Chinese, and fixes five install/update UI paths. Open **More → Language** to override the Windows display language, then reopen Toolbox. The download above is the 0.9.6 R5 trial. First-install cross-enumeration hotplug and post-confirmation camera-swap risks remain; use read-only checks first and do not swap devices or ports during check or confirmation.
 
 Extract the full ZIP to a new folder and open `A7R5 Toolbox.exe`. The first-install component is included. If you already completed setup with an earlier Toolbox, skip it. You can edit filters and sounds offline with the camera disconnected.
 

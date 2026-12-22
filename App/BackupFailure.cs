@@ -25,8 +25,8 @@ internal sealed record BackupFailure(string Description, string Feedback)
         Field(obj, key) is { ValueKind: JsonValueKind.Number } v && v.TryGetInt32(out var n) && n == 0;
 
     private static BackupFailure Describe(string phase, string note, int? line = null) =>
-        new($"{phase}时无法读取机身预加载配置（0x10000006）。{note}",
-            $"A7R5 备份 0x10000006，{phase}失败" + (line.HasValue ? $"（{line}）。" : "，具体读取步骤待核实。"));
+        new(Lang.F("BackupFailure.Describe.1", Lang.Message(phase), note),
+            Lang.F("BackupFailure.Describe.2", Lang.Message(phase)) + (line.HasValue ? $"（{line}）。" : Lang.Get("BackupFailure.Describe.3")));
 
     internal static BackupFailure? FromReceipt(JsonElement raw)
     {
@@ -35,7 +35,7 @@ internal sealed record BackupFailure(string Description, string Feedback)
             || Text(report, "failure") != ReadError
             || (Text(raw, "error") is string error && error != ReadError)) return null;
 
-        var unknown = Describe("备份流程", "回执信息不全或相互矛盾，无法确认具体步骤。");
+        var unknown = Describe(Lang.Get("BackupFailure.FromReceipt.1"), Lang.Get("BackupFailure.FromReceipt.2"));
         var attempts = Field(report, "fixed_writes_attempted");
         var partition = Field(report, "partition_writes");
         if (attempts.ValueKind != JsonValueKind.Number || !attempts.TryGetInt32(out int writes)
@@ -69,15 +69,15 @@ internal sealed record BackupFailure(string Description, string Feedback)
         }
         if (line == 0 || partition.ValueKind == JsonValueKind.Undefined ||
             (cleanup == "failed" && Field(report, "capture_verified").ValueKind != JsonValueKind.True))
-            return Describe(phase, "无法进一步定位读取步骤。");
+            return Describe(phase, Lang.Get("BackupFailure.FromReceipt.3"));
 
         (string? Tag, string Name, string Note) site = (phase, writes, line) switch
         {
-            ("备份前检查", 0, 97) => ("preload-before", "首次读取", "无法确定文件是否存在。"),
-            ("备份前检查", 0, 100) => ("preload-repeat", "备份前复查", "第一次读取已成功。"),
-            ("备份后复核", 2, 154) => ("preload-after", "接收后复核", "先前读取已成功，备份完整性尚未确认。"),
-            ("备份清理", 2, 171) => ("preload-before-cleanup", "清理前复查", "已保存本地副本，清理尚未确认。"),
-            ("备份清理", 4, 189) => ("preload-after-cleanup", "清理后复查", "已保存本地副本，清理结果尚未核实。"),
+            ("备份前检查", 0, 97) => ("preload-before", Lang.Get("BackupFailure.FromReceipt.4"), Lang.Get("BackupFailure.FromReceipt.5")),
+            ("备份前检查", 0, 100) => ("preload-repeat", Lang.Get("BackupFailure.FromReceipt.6"), Lang.Get("BackupFailure.FromReceipt.7")),
+            ("备份后复核", 2, 154) => ("preload-after", Lang.Get("BackupFailure.FromReceipt.8"), Lang.Get("BackupFailure.FromReceipt.9")),
+            ("备份清理", 2, 171) => ("preload-before-cleanup", Lang.Get("BackupFailure.FromReceipt.10"), Lang.Get("BackupFailure.FromReceipt.11")),
+            ("备份清理", 4, 189) => ("preload-after-cleanup", Lang.Get("BackupFailure.FromReceipt.12"), Lang.Get("BackupFailure.FromReceipt.13")),
             _ => (null, "", "")
         };
         if (site.Tag == null) return unknown;
@@ -91,9 +91,9 @@ internal sealed record BackupFailure(string Description, string Feedback)
             && Zero(report, "service_stop_attempts") && Text(report, "service_stop_result") == "not_attempted"
             && Field(report, "recovery_required").ValueKind == JsonValueKind.True
             && MatchesIfPresent(raw, "USB_recovered", false))
-            return new("首次读取机身预加载配置失败（0x10000006）。无法判断文件是否存在。"
-                + "尚未开始读取更新器，未发送文件写入命令。已请求进入服务模式，未尝试退出，普通 USB 状态待确认。",
-                "A7R5 备份 0x10000006，首次读取失败（97），文件和分区写入均为零，未尝试退出服务模式。");
+            return new(Lang.Get("BackupFailure.FromReceipt.14")
+                + Lang.Get("BackupFailure.FromReceipt.15"),
+                Lang.Get("BackupFailure.FromReceipt.16"));
         return Describe(site.Name, site.Note, line);
     }
 }

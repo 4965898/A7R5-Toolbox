@@ -11,6 +11,7 @@ import importlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import time
@@ -59,6 +60,76 @@ class Events:
         pass
 
 
+# DEVPKEY_Device_BusReportedDeviceDesc, devpkey.h. Query the present device
+# instance already found by SetupAPI, never a second search by model or VID.
+def bus_product(instance):
+    import ctypes as c
+    import struct
+    cfg = c.WinDLL("cfgmgr32", winmode=0x0800)  # LOAD_LIBRARY_SEARCH_SYSTEM32
+    locate = cfg.CM_Locate_DevNodeW
+    locate.argtypes = [c.POINTER(c.c_uint32), c.c_wchar_p, c.c_uint32]
+    locate.restype = c.c_uint32
+    read = cfg.CM_Get_DevNode_PropertyW
+    read.argtypes = [c.c_uint32, c.c_void_p, c.POINTER(c.c_uint32), c.c_void_p,
+                     c.POINTER(c.c_uint32), c.c_uint32]
+    read.restype = c.c_uint32
+    node = c.c_uint32()
+    if locate(c.byref(node), c.create_unicode_buffer(instance), 0) != 0:
+        return None
+    fmt = uuid.UUID("540b947e-8b40-45bc-a8a2-6a0b894cbda2")
+    key = c.create_string_buffer(struct.pack("<16sI", fmt.bytes_le, 4), 20)
+    buf = c.create_string_buffer(1024)
+    size, kind = c.c_uint32(c.sizeof(buf)), c.c_uint32()
+    if read(node, key, c.byref(kind), buf, c.byref(size), 0) != 0:
+        return None
+    n = size.value
+    if kind.value != 0x12 or not 2 <= n <= c.sizeof(buf) or n % 2:  # DEVPROP_TYPE_STRING
+        return None
+    text = buf.raw[:n].decode("utf-16-le")
+    return text[:-1] if text.endswith("\0") and "\0" not in text[:-1] else None
+
+
+def generic_storage(label):
+    return "".join(label.split()).casefold() in {
+        "usb大容量存储设备", "usb大容量儲存裝置", "usb大量儲存裝置",
+        "usbmassstoragedevice", "usb大容量記憶装置",
+    }
+
+
+def storage_product(nodes, lookup):
+    """Only repair a generic Windows label. Every other model follows the original path."""
+    if len(nodes) != 1:
+        return nodes
+    item = nodes[0]
+    friendly = (item.get("friendly") or "").strip()
+    if not generic_storage(item.get("desc") or friendly):
+        return nodes
+    instance = item.get("instance") or ""
+    if (item.get("pid") != 0x0E0A or
+            not re.fullmatch(r"USB\\VID_054C&PID_0E0A\\[a-zA-Z0-9_.&-]+", instance, re.I | re.ASCII) or
+            (item.get("service") or "").upper() not in ("USBSTOR", "WINUSB")):
+        return nodes
+    if friendly and friendly != "ILCE-7RM5" and not generic_storage(friendly):
+        return nodes
+    try:
+        product = lookup(instance)
+    except (OSError, AttributeError, UnicodeError):
+        return nodes
+    if product != "ILCE-7RM5":
+        return nodes
+    # Local view only. No device/registry write, no changes to the original snapshot.
+    return [dict(item, desc=product)]
+
+
+def bind_usb_model(host):
+    original = host.winhost.sony_nodes
+
+    def present_nodes():
+        return storage_product(original(), bus_product)
+
+    host.winhost.sony_nodes = present_nodes
+
+
 def bind_usb_locations(host):
     """Pair v1.0's two Windows topology functions in this job's interpreter only."""
     legacy_encode = host.winhost.location_from_points
@@ -90,6 +161,32 @@ def bind_usb_locations(host):
     host.physical_port = decode
 
 
+def checked_probe(probe, usb_util):
+    """Keep explicit USB product conflicts even if the later interface read fails."""
+    # v1.0 returns the Windows model on any descriptor/configuration exception.
+    # Observe its existing iProduct read in this single-job interpreter only.
+    original = usb_util.get_string
+    conflict = False
+
+    def read_string(dev, index, *args, **kwargs):
+        nonlocal conflict
+        value = original(dev, index, *args, **kwargs)
+        if index == dev.iProduct and value and value != "ILCE-7RM5":
+            conflict = True
+        return value
+
+    usb_util.get_string = read_string
+    try:
+        result = probe()
+    finally:
+        usb_util.get_string = original
+
+    # Do not treat an unreadable product under USBSTOR as a conflicting model.
+    if conflict or (result.get("driver_ready") is True and result.get("model") != "ILCE-7RM5"):
+        return dict(result, model=None, driver_ready=False, next_step="机型或模式无法核实")
+    return result
+
+
 class Native:
     def __init__(self, directory):
         engine = Path(directory).resolve(strict=True)
@@ -99,6 +196,7 @@ class Native:
         self.common = importlib.import_module("common")
         self.host = importlib.import_module("host")
         bind_usb_locations(self.host)
+        bind_usb_model(self.host)
         # The extracted v1.0 tree stays byte-identical to the verified archive.
         # Only this process overlays the reviewed stock-absent payload path.
         spec = importlib.util.spec_from_file_location(
@@ -114,7 +212,7 @@ class Native:
         return self.boot.selfcheck()
 
     def probe(self):
-        return self.boot.probe()
+        return checked_probe(self.boot.probe, importlib.import_module("usb.util"))
 
     def execute(self, request, job):
         if request["kind"] == "backup":

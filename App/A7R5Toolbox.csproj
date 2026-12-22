@@ -14,7 +14,7 @@
     <ApplicationIcon>Assets/A7R5.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.9.5</Version>
+    <Version>0.9.6</Version>
     <RootNamespace>A7R5Toolbox</RootNamespace>
     <Product>A7R5 Toolbox</Product>
     <AssemblyTitle>A7R5 Toolbox</AssemblyTitle>
@@ -42,5 +42,10 @@
     <Content Include="Assets/Zadig/*.png"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Strings/zh-Hans.json" WithCulture="false" LogicalName="Toolbox.zh-Hans.json" />
+    <EmbeddedResource Include="Strings/zh-Hant.json" WithCulture="false" LogicalName="Toolbox.zh-Hant.json" />
+    <EmbeddedResource Include="Strings/en.json" WithCulture="false" LogicalName="Toolbox.en.json" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,12 @@
-# A7R5 Toolbox 0.9.5 使用指南
+# A7R5 Toolbox 0.9.6 使用指南
 
 [返回首页](../README.md) · [首次准备](#setup) · [生成固件](#firmware) · [旧版升级](#upgrade) · [滤镜](#filters) · [快门声音](#sounds)
+
+## 界面语言 / Language
+
+默认跟随 Windows 的首选语言。繁体中文及港澳台地区的中文使用繁體中文，其他中文使用简体中文，其他语言使用 English。进入 **更多 → 语言 / Language** 选择语言，重新打开工作台后生效。选择「跟随系统」即可恢复自动选择。
+
+In **More → Language**, choose English, 简体中文, 繁體中文 or System default. Reopen Toolbox to apply the change. Existing setup choices and camera records are preserved.
 
 ## 第一次打开工作台
 

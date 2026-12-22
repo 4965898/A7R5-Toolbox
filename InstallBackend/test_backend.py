@@ -52,6 +52,133 @@ class Fake:
         return value
 
 
+class ModelRecognition(unittest.TestCase):
+    def setUp(self):
+        self.item = dict(pid=0x0E0A, instance=r"USB\VID_054C&PID_0E0A\TEST",
+                         desc="USB 大容量存储设备", friendly=None, service="USBSTOR")
+
+    def test_generic_storage_requires_exact_bus_model(self):
+        for label in ("USB 大容量存储设备", "USB Mass Storage Device", "USB 大量儲存裝置",
+                      "USB 大容量儲存裝置", "USB 大容量記憶装置", "usb  Mass Storage DEVICE"):
+            for service in ("USBSTOR", "WinUSB"):
+                with self.subTest(label=label, service=service):
+                    item = dict(self.item, service=service, desc=label)
+                    seen = []
+                    result = backend.storage_product([item], lambda i: seen.append(i) or "ILCE-7RM5")
+                    self.assertEqual(seen, [item["instance"]])
+                    self.assertEqual(result, [dict(item, desc="ILCE-7RM5")])
+                    self.assertEqual(item["desc"], label)
+
+    def test_original_path_and_ambiguous_devices_never_use_fallback(self):
+        for changed in (dict(desc="ILCE-7RM5"), dict(desc="ILCE-7M4"), dict(desc=""),
+                        dict(friendly="ILCE-7M4"), dict(service="USBCCGP"), dict(pid=0x336),
+                        dict(instance=r"USB\VID_054C&PID_0E0A&MI_00\TEST"),
+                        dict(instance=r"USB\VID_1111&PID_0E0A\TEST"),
+                        dict(instance=r"USB\VID_054C&PID_0336\TEST"),
+                        dict(instance=""), dict(instance=self.item["instance"] + "\n")):
+            nodes = [dict(self.item, **changed)]
+            self.assertIs(backend.storage_product(nodes, self.fail), nodes)
+        for nodes in ([], [self.item, self.item]):
+            self.assertIs(backend.storage_product(nodes, self.fail), nodes)
+
+    def test_unverified_is_never_promoted(self):
+        nodes = [dict(self.item, friendly="ILCE-7RM5")]
+        for product in (None, "", "ILCE-7M4", "ILCE-7RM5C", "ILCE-7RM5 ", "USB Mass Storage Device"):
+            self.assertIs(backend.storage_product(nodes, lambda _: product), nodes)
+        def unavailable(_):
+            raise PermissionError()
+        self.assertIs(backend.storage_product(nodes, unavailable), nodes)
+
+    def test_device_property_contract(self):
+        import ctypes as c
+        from unittest.mock import patch, Mock
+        raw = "ILCE-7RM5\0".encode("utf-16-le")
+        def put(ptr, value):
+            c.cast(ptr, c.POINTER(c.c_uint32))[0] = value
+        def locate(node, instance, flags):
+            self.assertEqual((instance.value, flags), (self.item["instance"], 0))
+            put(node, 99)
+            return 0
+        def read(node, key, kind, buf, size, flags):
+            self.assertEqual((node.value, flags), (99, 0))
+            self.assertEqual(c.string_at(key, 20), bytes.fromhex("7e940b54408bbc45a8a26a0b894cbda204000000"))
+            put(kind, dtype)
+            put(size, n)
+            c.memmove(buf, raw, len(raw))
+            return rc
+        cfg = SimpleNamespace(CM_Locate_DevNodeW=Mock(side_effect=locate), CM_Get_DevNode_PropertyW=Mock(side_effect=read))
+        with patch.object(c, "WinDLL", create=True, return_value=cfg):
+            for dtype, n, rc, expected in [(18, len(raw), 0, "ILCE-7RM5"), (7, len(raw), 0, None),
+                                          (18, 2, 0, None), (18, 1026, 0, None), (18, 3, 0, None),
+                                          (18, len(raw)+2, 0, None), (18, len(raw), 1, None)]:
+                self.assertEqual(backend.bus_product(self.item["instance"]), expected)
+            cfg.CM_Locate_DevNodeW.side_effect = lambda *_: 1
+            self.assertIsNone(backend.bus_product(self.item["instance"]))
+
+
+class ProbeConflict(unittest.TestCase):
+    def setUp(self):
+        self.device = SimpleNamespace(iProduct=2)
+        self.fallback = dict(model="ILCE-7RM5", driver_ready=False, interface=None,
+                             driver_error="configuration unavailable")
+        self.ready = dict(model="ILCE-7RM5", driver_ready=True, interface={"number": 0})
+
+    def check_once(self, value, result, index=2):
+        calls = []
+
+        def read(dev, slot):
+            calls.append(slot)
+            if isinstance(value, Exception):
+                raise value
+            return value
+
+        util = SimpleNamespace(get_string=read)
+
+        def probe():
+            try:
+                util.get_string(self.device, index)
+            except OSError:
+                pass
+            return result
+
+        actual = backend.checked_probe(probe, util)
+        self.assertIs(util.get_string, read)
+        self.assertEqual(calls, [index])
+        return actual
+
+    def test_conflict_survives_interface_error(self):
+        actual = self.check_once("ILCE-7M4", self.fallback)
+        self.assertIsNone(actual["model"])
+        self.assertFalse(actual["driver_ready"])
+        self.assertEqual(actual["next_step"], "机型或模式无法核实")
+        self.assertEqual(self.fallback["model"], "ILCE-7RM5")
+
+    def test_interface_alone_cannot_prove_a_model(self):
+        for value in ("ILCE-7M4", "ILCE-7RM5C", None, ""):
+            actual = self.check_once(value, dict(self.ready, model=value, next_step="ready"))
+            self.assertFalse(actual["driver_ready"])
+            self.assertIsNone(actual["model"])
+            self.assertNotEqual(actual["next_step"], "ready")
+
+    def test_storage_missing_or_matching_product_keeps_original_result(self):
+        for value in (OSError("unavailable"), None, "", "ILCE-7RM5"):
+            self.assertIs(self.check_once(value, self.fallback), self.fallback)
+
+    def test_recheck_after_driver_change_and_unrelated_strings(self):
+        self.assertIsNone(self.check_once("ILCE-7M4", self.fallback)["model"])
+        self.assertIs(self.check_once("ILCE-7RM5", self.ready), self.ready)
+        self.assertIs(self.check_once("Sony", self.ready, index=1), self.ready)
+
+    def test_exception_restores_reader(self):
+        def fail():
+            raise ValueError("probe failed")
+        original = lambda *_: None
+        util = SimpleNamespace(get_string=original)
+        with self.assertRaisesRegex(ValueError, "probe failed"):
+            backend.checked_probe(fail, util)
+        self.assertIs(util.get_string, original)
+
+
 class UsbLocations(unittest.TestCase):
     def setUp(self):
         # Old IDs must be delegated byte-for-byte. Extended IDs never reach the old codec.

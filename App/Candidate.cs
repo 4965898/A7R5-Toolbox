@@ -13,21 +13,21 @@ internal static class Candidate
     public const string PriorMain="995a22536fba243d1eda17897ec675f071d099a0698b77c6be211893d3569235";
     public static string? Describe(string hash)=>hash switch
     {
-        Main=>"本批 4.48 功能包 · 快门声菜单及画幅标记合修",
-        Superseded=>"旧 4.48 功能候选 · 已被本批替代",
-        OldMain=>"上批 4.47 功能版 · 请使用原版本核验",
-        OldRescue=>"上批 4.48 备用包 · 恢复 4.44 功能，请勿用作功能包",
-        Rescue=>"本批 4.50 备用包 · 恢复 4.44 功能",
-        PriorRescue=>"旧批次 4.47 备用包 · 请勿当作新版功能包",
-        PriorMain=>"旧批次 4.46 功能包 · 换库修正版",
+        Main=>Lang.Get("Candidate.Describe.1"),
+        Superseded=>Lang.Get("Candidate.Describe.2"),
+        OldMain=>Lang.Get("Candidate.Describe.3"),
+        OldRescue=>Lang.Get("Candidate.Describe.4"),
+        Rescue=>Lang.Get("Candidate.Describe.5"),
+        PriorRescue=>Lang.Get("Candidate.Describe.6"),
+        PriorMain=>Lang.Get("Candidate.Describe.7"),
         _=>null
     };
     internal static string Hash(string path)
     {
         if(File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
-            throw new IOException("请选择本地实际文件。");
+            throw new IOException(Lang.Get("Candidate.Hash.1"));
         using var stream=File.OpenRead(path);
-        if(stream.Length!=754525608)throw new InvalidDataException("文件大小与候选成品不符。");
+        if(stream.Length!=754525608)throw new InvalidDataException(Lang.Get("Candidate.Hash.2"));
         return Convert.ToHexStringLower(SHA256.HashData(stream));
     }
 }

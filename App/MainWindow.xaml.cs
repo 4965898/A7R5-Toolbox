@@ -31,8 +31,10 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitLanguages();
         MakeTabs();
-        Closed+=(_,_)=>StopAudio();
+        displaySettings.TextScaleFactorChanged += TextScaleChanged;
+        Closed += (_, _) => { displaySettings.TextScaleFactorChanged -= TextScaleChanged; StopAudio(); };
         BuildLabel.Text = "v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
         string dir = AppContext.BaseDirectory;
         string? db = null;
@@ -52,24 +54,59 @@ public sealed partial class MainWindow : Window
         }
         AppWindow.Closing += (_, e) =>
         {
-            if (busy) { e.Cancel = true; Tell("任务仍在进行", cancelFile != null ? "如需退出，请先取消并等待清理完成。" : "请等当前操作完成后再关闭。", InfoBarSeverity.Warning); }
+            if (busy) { e.Cancel = true; Tell(Lang.Get("MainWindow.1"), cancelFile != null ? Lang.Get("MainWindow.2") : Lang.Get("MainWindow.3"), InfoBarSeverity.Warning); }
         };
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint hwnd);
 
-    private void SizeUpdated(object sender, SizeChangedEventArgs e)
+    private readonly Windows.UI.ViewManagement.UISettings displaySettings = new();
+    private double TextScale => displaySettings.TextScaleFactor;
+    private Action? reflowPage;
+
+    private void TextScaleChanged(Windows.UI.ViewManagement.UISettings sender, object args)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            LayoutForWidth(Root.ActualWidth);
+            reflowPage?.Invoke();
+        });
+    }
+
+    private void SizeUpdated(object sender, SizeChangedEventArgs e) => LayoutForWidth(e.NewSize.Width);
+
+    private void LayoutForWidth(double width)
     {
         if (ContentArea == null || Badge == null || FeaturePanel == null || MainHint == null || RescueHint == null) return;
-        bool compact = e.NewSize.Width < 1000;
-        bool narrow = e.NewSize.Width < 975;
+        double extra = Math.Max(0, TextScale - 1);
+        // Keep the navigation labels and actions visible before optional branding.
+        bool tight = width < 825 + 300 * extra;
+        BrandTitle.Visibility = Show(width >= 830 + 410 * extra);
+        Badge.Visibility = Show(width > 1010 + 490 * extra);
+        foreach (Button tab in Tabs.Children)
+        {
+            double pad = tight ? 8 : 15;
+            tab.Padding = new Thickness(pad, 8, pad, 8);
+            if (tab.Content is StackPanel row && row.Children[0] is FontIcon icon)
+                icon.Visibility = Show(!tight);
+        }
+        Grid.SetRowSpan(FilterActions, extra > 0 ? 1 : 2);
+        Grid.SetRowSpan(HelpButton, extra > 0 ? 1 : 2);
+        Grid.SetColumnSpan(Subheading, extra > 0 ? 2 : 1);
+
+        bool compact = width < 1000;
+        bool narrow = Math.Min(width, ContentArea.MaxWidth) < 975 + 650 * extra;
+        bool wrapMode = extra > .6;
+        ModeColumn.Width = new GridLength(wrapMode ? 0 : 1.1, GridUnitType.Star);
+        Grid.SetRow(VersionModePanel, wrapMode ? 1 : 0);
+        Grid.SetColumn(VersionModePanel, wrapMode ? 0 : 2);
+        Grid.SetColumnSpan(VersionModePanel, wrapMode ? 3 : 1);
         Grid.SetRow(FeaturePanel, narrow ? 1 : 0);
         Grid.SetColumn(FeaturePanel, narrow ? 0 : 1);
         RightColumn.Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         ContentArea.Padding = compact ? new Thickness(18, 16, 14, 16) : new Thickness(30, 18, 26, 18);
-        Badge.Visibility = Show(e.NewSize.Width > 1010);
-        RescueHint.Visibility = MainHint.Visibility = Show(e.NewSize.Width >= 925);
+        RescueHint.Visibility = MainHint.Visibility = Show(width >= 925 && extra < .35);
     }
     private async void Loaded(object sender, RoutedEventArgs e)
     {
@@ -93,9 +130,9 @@ public sealed partial class MainWindow : Window
         await Guard(FirstLaunch);
 #endif
         if (Environment.IsPrivilegedProcess && !Notice.IsOpen)
-            Tell("当前以管理员身份运行",
-                "Windows 可能阻止从资源管理器拖入文件；请使用「选择 DAT」，或正常双击启动 Toolbox。"
-                + "首次准备开始时会单独请求管理员权限，不需要整个程序提权。",
+            Tell(Lang.Get("MainWindow.Loaded.1"),
+                Lang.Get("MainWindow.Loaded.2")
+                + Lang.Get("MainWindow.Loaded.3"),
                 InfoBarSeverity.Informational);
     }
     private void Tell(string title, string body, InfoBarSeverity severity = InfoBarSeverity.Informational)
@@ -106,7 +143,7 @@ public sealed partial class MainWindow : Window
         Notice.Severity = severity;
         Notice.IsOpen = true;
     }
-    private void Error(Exception ex) => Tell("操作未完成", ex.Message, InfoBarSeverity.Error);
+    private void Error(Exception ex) => Tell(Lang.Get("MainWindow.Error.1"), Lang.Message(ex.Message), InfoBarSeverity.Error);
     private void SetBusy(bool value)
     {
         busy = value;
@@ -131,7 +168,7 @@ public sealed partial class MainWindow : Window
         swapping = true;
         Camera.Items.Clear();
         foreach (var name in profiles.Keys) Camera.Items.Add(name);
-        Camera.Items.Add("＋  添加机身");
+        Camera.Items.Add(Lang.Get("MainWindow.Reload.1"));
         swapping = false;
         ChooseName(select != null && profiles.ContainsKey(select) ? select : profiles.Keys.FirstOrDefault());
     }
@@ -144,7 +181,7 @@ public sealed partial class MainWindow : Window
         Camera.Visibility = Show(!fresh);
         Alias.Visibility = Show(fresh);
         NewControls.Visibility = Show(fresh && profiles.Count > 0);
-        Alias.Text = profiles.Count == 0 ? "我的 A7R V" : "";
+        Alias.Text = profiles.Count == 0 ? Lang.Get("MainWindow.NewCamera") : "";
         BodyVersion.Text = name != null ? profiles[name] : "";
         BodyVersion.IsReadOnly = !fresh; ChangeVersion.Visibility = Show(!fresh);
         Mode.SelectedIndex = 2;
@@ -185,12 +222,12 @@ public sealed partial class MainWindow : Window
     }
     private string? Invalid()
     {
-        if (!files.ContainsKey(Firmware.R5)) return "请选择 A7R V 4.00 官方固件";
-        if (!files.ContainsKey(Firmware.Cr)) return "请选择 A7CR 2.01 官方固件";
-        if (NameOfCamera.Length == 0) return "请为机身填写一个本地别名";
-        if (active == null && profiles.ContainsKey(NameOfCamera)) return "机身别名已存在，请换一个名称或返回已有机身";
+        if (!files.ContainsKey(Firmware.R5)) return Lang.Get("MainWindow.Invalid.1");
+        if (!files.ContainsKey(Firmware.Cr)) return Lang.Get("MainWindow.Invalid.2");
+        if (NameOfCamera.Length == 0) return Lang.Get("MainWindow.Invalid.3");
+        if (active == null && profiles.ContainsKey(NameOfCamera)) return Lang.Get("MainWindow.Invalid.4");
         if (Mode.SelectedIndex==2 && VersionOk(BodyVersion.Text) && string.CompareOrdinal(BodyVersion.Text,Candidate.MainVersion)>=0)
-            return "当前机身编号已达到或超过标准编号。请核对原包用途，需要更新时选自动递增或自定义编号。";
+            return Lang.Get("MainWindow.Invalid.5");
         return Problem(BodyVersion.Text, MainNo, RescueNo);
     }
     private void Refresh()
@@ -199,10 +236,10 @@ public sealed partial class MainWindow : Window
         MainPreview.Text = MainNo == "" ? "—" : MainNo;
         RescuePreview.Text = RescueNo == "" ? "—" : RescueNo;
         string? reason = Invalid();
-        Hint.Text = reason ?? "两个原件均已核对，可以生成";
+        Hint.Text = reason ?? Lang.Get("MainWindow.Refresh.1");
         var issue = Problem(BodyVersion.Text, MainNo, RescueNo);
         VersionNote.Text = issue != null && BodyVersion.Text.Length > 0 ? issue :
-            "功能内容 4.48，恢复内容 4.44。上方是机身将显示的编号，4.99 预留。备用包请单独保管。";
+            Lang.Get("MainWindow.Refresh.2");
         UpdateFeatures();
         Generate.IsEnabled = !busy && reason == null;
     }
@@ -221,6 +258,7 @@ public sealed partial class MainWindow : Window
         Other.Visibility = Show(!show);
         FilterActions.Children.Clear();
         FilterActions.Visibility = Visibility.Collapsed;
+        reflowPage = null;
         Other.Children.Clear();
         HelpButton.Visibility = Show(show);
     }
@@ -232,7 +270,7 @@ public sealed partial class MainWindow : Window
             case 7: await Home(); break;
             case 8: SoundPage(); break;
             case 9: FirmwareDesk(); break;
-            case FirstInstallPreference.BuilderTab: Header("生成固件", "4.48 完整功能   /   仅处理本地文件   /   A7CR 原件只提供素材，不能装入 A7R V。"); Refresh(); break;
+            case FirstInstallPreference.BuilderTab: Header(Lang.Get("Builder.5"), Lang.Get("MainWindow.OpenPage.1")); Refresh(); break;
             case 4: await HistoryPage(); break;
             case 5: VerifyPage(); break;
             case 6: HelpPage(); break;
@@ -244,27 +282,29 @@ public sealed partial class MainWindow : Window
     private void Guide(object sender, RoutedEventArgs e) => Nav.SelectedIndex = FirstInstallPreference.InstallTab;
     private async Task<ContentDialogResult> Dialog(string title, object content, string? yes = null)
     {
-        var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = title, Content = content, CloseButtonText = yes == null ? "知道了" : "取消" };
+        if (page == FirstInstallPreference.InstallTab && content is StackPanel fields)
+            content = InstallDialogBody(fields);
+        var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = title, Content = content, CloseButtonText = yes == null ? Lang.Get("MainWindow.Dialog.1") : Lang.Get("MainWindow.Dialog.2") };
         if (yes != null) dialog.PrimaryButtonText = yes;
         return await dialog.ShowAsync();
     }
     private async void VersionHelp(object s, RoutedEventArgs e) => await Guard(async () =>
     {
-        await Dialog("查看机身版本", "在相机上按 MENU，依次打开「设置」→「设置选项」→「版本」。请看机身一栏，例如 4.00，别填镜头版本。\n\n这里不需要连接相机。已登记的版本可在「本地记录」里更正。");
+        await Dialog(Lang.Get("MainWindow.VersionHelp.1"), Lang.Get("MainWindow.VersionHelp.2"));
     });
-    private async void Downloads(object s, RoutedEventArgs e) => await Guard(async () => { await Dialog("下载两份索尼原厂固件", DownloadLinks()); });
+    private async void Downloads(object s, RoutedEventArgs e) => await Guard(async () => { await Dialog(Lang.Get("MainWindow.Downloads.1"), DownloadLinks()); });
     private string outputFolder = "";
     private void SetFolder(string dest)
     {
         outputFolder = dest;
         string baseDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        Folder.Text = dest == Path.Combine(baseDir, "Downloads", "A7R5 固件") ? "用户文件夹  /  Downloads  /  A7R5 固件" : dest;
+        Folder.Text = dest == Path.Combine(baseDir, "Downloads", "A7R5 固件") ? Lang.Get("MainWindow.SetFolder.1") : dest;
         ToolTipService.SetToolTip(Folder, dest);
     }
     private static void LocalFolder(string dest)
     {
         if (!Path.IsPathFullyQualified(dest) || dest.StartsWith(@"\\") || new DriveInfo(Path.GetPathRoot(dest)!).DriveType != DriveType.Fixed)
-            throw new IOException("请选择电脑本地磁盘中的目录，不要选择相机、存储卡或网络共享。");
+            throw new IOException(Lang.Get("MainWindow.LocalFolder.1"));
     }
     private async Task<string?> SelectFolder()
     {
@@ -295,7 +335,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Tell("未能选择固件", $"请先把 DAT 保存到电脑，再从文件资源管理器拖入。错误码 0x{ex.HResult:X8}", InfoBarSeverity.Warning);
+            Tell(Lang.Get("MainWindow.PickFirmwareFiles.1"), Lang.F("MainWindow.PickFirmwareFiles.2", ex.HResult), InfoBarSeverity.Warning);
         }
     }
     private bool CanDrop => !busy && page == FirstInstallPreference.BuilderTab && Builder.Visibility == Visibility.Visible;
@@ -303,7 +343,7 @@ public sealed partial class MainWindow : Window
     {
         if (CanDrop && e.DataView.Contains(StandardDataFormats.StorageItems))
         {
-            e.AcceptedOperation = DataPackageOperation.Copy; e.DragUIOverride.Caption = "识别官方固件"; e.Handled = true;
+            e.AcceptedOperation = DataPackageOperation.Copy; e.DragUIOverride.Caption = Lang.Get("MainWindow.Dragging.1"); e.Handled = true;
         }
     }
     private static async Task<string[]> ReadDrop(DragEventArgs e)
@@ -330,7 +370,7 @@ public sealed partial class MainWindow : Window
             try { paths = await pending; }
             catch (Exception ex)
             {
-                ImportWarning("Windows 未能传递拖入的文件", $"请把 DAT 保存到电脑后点击「选择 DAT」。错误码 0x{ex.HResult:X8}");
+                ImportWarning(Lang.Get("MainWindow.Dropped.1"), Lang.F("MainWindow.Dropped.2", ex.HResult));
                 return;
             }
             await ImportFirmware(paths);
@@ -340,17 +380,17 @@ public sealed partial class MainWindow : Window
     private void ImportWarning(string title, string message)
     {
         Tell(title, message, InfoBarSeverity.Warning);
-        Notice.ActionButton = ActionButton("选择 DAT", PickFirmwareFiles);
+        Notice.ActionButton = ActionButton(Lang.Get("MainWindow.ImportWarning.1"), PickFirmwareFiles);
     }
 
     private async Task ImportFirmware(string[] entries)
     {
         string[] paths;
         try { paths = await Task.Run(() => Firmware.ResolveInputs(entries)); }
-        catch (InvalidDataException ex) { ImportWarning("未能导入固件", ex.Message); return; }
+        catch (InvalidDataException ex) { ImportWarning(Lang.Get("MainWindow.ImportFirmware.1"), ex.Message); return; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ImportWarning("无法读取文件夹", $"请直接选择电脑上的原厂 DAT 文件。错误码 0x{ex.HResult:X8}");
+            ImportWarning(Lang.Get("MainWindow.ImportFirmware.2"), Lang.F("MainWindow.ImportFirmware.3", ex.HResult));
             return;
         }
         await AddFiles(paths);
@@ -361,22 +401,22 @@ public sealed partial class MainWindow : Window
         var errors = new List<string>();
         foreach (var path in paths)
         {
-            Hint.Text = "正在核对 " + Path.GetFileName(path) + " …";
+            Hint.Text = Lang.Get("MainWindow.AddFiles.1") + Path.GetFileName(path) + " …";
             try
             {
                 var item = await Firmware.Identify(path);
-                if (!added.Add(item)) { errors.Add("选中了两份相同机型的固件。请补充另一份原件。"); continue; }
+                if (!added.Add(item)) { errors.Add(Lang.Get("MainWindow.AddFiles.2")); continue; }
                 files[item] = path;
                 bool first = item == Firmware.R5;
                 var icon = first ? R5Icon : CrIcon;
                 icon.Glyph = "\uE73E";
                 (first ? R5Plus : CrPlus).Glyph = "\uE8AB";
                 var label = first ? R5Path : CrPath;
-                label.Text = "已核对 · " + Path.GetFileName(path);
-                ToolTipService.SetToolTip(first ? R5Button : CrButton, path + "\n点击重新选择");
+                label.Text = Lang.Get("MainWindow.AddFiles.3") + Path.GetFileName(path);
+                ToolTipService.SetToolTip(first ? R5Button : CrButton, path + Lang.Get("MainWindow.AddFiles.4"));
             }
             catch (Exception ex) { errors.Add(ex.Message); }
         }
-        if (errors.Count > 0) ImportWarning("文件未被采用", string.Join("\n", errors.Distinct()) + " 已核对的文件保持不变。");
+        if (errors.Count > 0) ImportWarning(Lang.Get("MainWindow.AddFiles.5"), string.Join("\n", errors.Distinct()) + Lang.Get("MainWindow.AddFiles.6"));
     }
 }

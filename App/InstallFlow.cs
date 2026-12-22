@@ -37,19 +37,19 @@ internal sealed class InstallFlow
     public bool Blocked(string? camera) => Records().Any(job => job.Affects(camera));
     public void RequireClear(string? camera)
     {
-        if (Blocked(camera)) throw new InvalidDataException("首次准备尚未核实，请查看安装任务与恢复引导。");
+        if (Blocked(camera)) throw new InvalidDataException(Lang.Get("InstallFlow.RequireClear.1"));
     }
     public IDisposable Reserve() => OperationLease.Acquire(Path.GetDirectoryName(Tasks)!);
 
     public async Task<JsonElement> Run(string action, Action<string> progress, bool approved = false, string? camera = null)
     {
-        if (action is not ("info" or "probe" or "install")) throw new InvalidDataException("无效操作。");
+        if (action is not ("info" or "probe" or "install")) throw new InvalidDataException(Lang.Get("InstallFlow.Run.1"));
         CurrentProbe=null;
         using var operation = Reserve();
         if (action != "info") RequireClear(camera);
         if (action == "install" && !approved)
-            throw new InvalidDataException("本次未确认或上次安装结果不明，请先保留现场并核对任务。");
-        if (!File.Exists(adapter)) throw new IOException("缺少安装后端，请完整解压便携包。");
+            throw new InvalidDataException(Lang.Get("InstallFlow.Run.2"));
+        if (!File.Exists(adapter)) throw new IOException(Lang.Get("InstallFlow.Run.3"));
         await Task.Run(Runtime.Verify);
         if (action != "info") RequireClear(camera);
         Directory.CreateDirectory(Tasks);
@@ -75,7 +75,7 @@ internal sealed class InstallFlow
         start.ArgumentList.Add(adapter);
         start.ArgumentList.Add("--job"); start.ArgumentList.Add(job);
         if (action == "install") start.Verb = "runas";
-        using var process = Process.Start(start) ?? throw new IOException("安装后端未启动。");
+        using var process = Process.Start(start) ?? throw new IOException(Lang.Get("InstallFlow.Run.4"));
         int seen = 0;
         var clock = Stopwatch.StartNew();
         while (!process.HasExited)
@@ -83,7 +83,7 @@ internal sealed class InstallFlow
             if (action != "install" && clock.Elapsed > TimeSpan.FromSeconds(60))
             {
                 try { process.Kill(); } catch (InvalidOperationException) { }
-                throw new IOException("组件检查超时，请核对运行环境。");
+                throw new IOException(Lang.Get("InstallFlow.Run.5"));
             }
             string events = Path.Combine(job, "events.jsonl");
             if (File.Exists(events))
@@ -104,7 +104,7 @@ internal sealed class InstallFlow
             await Task.Delay(350);
         }
         await process.WaitForExitAsync();
-        var result = Summary(job) ?? throw new IOException("后台退出但没有最终回执。请保留任务，勿重复安装。");
+        var result = Summary(job) ?? throw new IOException(Lang.Get("InstallFlow.Run.6"));
         if(action=="probe")
         {
             var path=Path.Combine(job,"probe.json");
