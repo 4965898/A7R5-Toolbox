@@ -13,12 +13,23 @@
   <p><a href="#start">快速上手</a>　·　<a href="docs/guide.md">使用指南</a>　·　<a href="#notes">研究笔记</a>　·　<a href="#credits">致谢</a>　·　<a href="#english">English</a></p>
 </div>
 
-## 0.9.6 R5 试用版 · 界面语言与首次安装界面
+## 0.9.6 R5 试用版更新
 
-工作台默认跟随 Windows 显示语言，支持简体中文、繁體中文和 English。可在 **更多 → 语言 / Language** 手动切换，重新打开工作台后生效。R5 试用版修复了安装/更新页五类界面问题（换机检查入口、记录选择循环、日常更新前置提示、成功回执与旧回答冲突、读取历史失败无重试）。[翻译与维护](docs/i18n.md)
+**从 0.9.5 换到 R5，无需重刷相机。** 两版的标准功能包都是 4.48。已完成首次准备的机身也无需重做。
 
-> [!NOTE]
-> 0.9.6 R5 为试用版；首次安装会写入机身，操作前请先备份并保持供电稳定。
+- **相机识别**　部分 Windows 10 电脑只显示「USB 大容量存储设备」。工作台会进一步核对机型，无法确认时会说明原因并暂停。
+- **首次安装**　修复连接检查通过后找不到下一步的问题。换机时可以改正上次的回答，已完成的准备记录也能正确显示。
+- **本地记录**　取消添加机身后不再反复要求选择。历史记录打不开时，可以直接重试。
+- **语言和显示**　支持简体中文、繁體中文和 English，修复大字体下的按钮遮挡。默认跟随 Windows，也可以在「更多 → 语言 / Language」切换，重新打开后生效。[翻译与维护](docs/i18n.md)
+
+| 你的情况 | 选择工具箱 |
+| --- | --- |
+| 遇到上面的连接或界面问题，或需要繁中、英文 | [0.9.6 R5 试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6) |
+| 已经在用 4.48，想沿用上一版简中界面 | [0.9.5](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.5) |
+| 想保留 4.44 的功能和原来的滤镜库 | [0.8.11 经典版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.11) |
+
+> [!IMPORTANT]
+> R5 已做电脑端测试，Windows 10 和 11 的实际接机表现仍待验证。首次准备会写入机身，请先备份并保持供电稳定。
 
 ## 0.9.5 更新 · 4.48 功能包
 
@@ -93,7 +104,7 @@
 
 [Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6) · [Build from source](docs/build.md) · [Credits](#credits)
 
-**0.9.6 R5 trial** adds English and Traditional Chinese alongside Simplified Chinese, and fixes five install/update UI paths. Open **More → Language** to override the Windows display language, then reopen Toolbox. The download above is the 0.9.6 R5 trial. Back up before first-install and keep the camera powered during setup.
+**[0.9.6 R5 trial](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6)** improves camera recognition on Windows 10, restores missing buttons after connection checks and lets you retry loading camera records. Choose Simplified Chinese, Traditional Chinese or English under **More → Language**, then reopen Toolbox. Switching from 0.9.5 requires no camera update or repeat setup. Back up before first-time setup and keep the camera powered throughout.
 
 Extract the full ZIP to a new folder and open `A7R5 Toolbox.exe`. The first-install component is included. If you already completed setup with an earlier Toolbox, skip it. You can edit filters and sounds offline with the camera disconnected.
 
