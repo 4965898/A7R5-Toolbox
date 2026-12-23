@@ -18,6 +18,16 @@ import time
 import uuid
 
 
+# The host launches this adapter with -I (isolated mode), which deliberately
+# excludes the script directory. Add the reviewed backend directory explicitly
+# so adjacent driver adapters (driver_setup / driver_prepare /
+# driver_uninstall / prepare_session) can be imported. Engine and compat paths
+# are prepended later in Native.__init__, so reviewed engine modules still win.
+_BACKEND_DIR = Path(__file__).resolve().parent
+if str(_BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(_BACKEND_DIR))
+
+
 def write_json(path, value):
     temp = path.with_suffix(".tmp")
     with temp.open("x", encoding="utf-8") as out:

@@ -4,36 +4,39 @@
   <p><strong>Sony A7R V 的 Windows 工作台 · 首次准备、固件生成、24 槽滤镜与自定义快门声</strong><br />
   Set up your Sony A7R V, build firmware, arrange 24 filter slots and edit shutter sounds.</p>
   <p>
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.7"><img src="docs/toolbox.svg" alt="Toolbox v0.9.7 小范围试用版" /></a>
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.8"><img src="docs/toolbox.svg" alt="Toolbox v0.9.8 试用版" /></a>
     <img src="docs/windows.svg" alt="Windows 10 / 11 x64" />
     <img src="docs/ui.svg" alt="WinUI 3" />
     <a href="LICENSE"><img src="docs/license.svg" alt="PolyForm Noncommercial 1.0.0" /></a>
   </p>
-  <p><a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.7/A7R5-Toolbox-0.9.7-Windows-x64-Portable.zip"><strong>下载 Windows 便携版 · Download ZIP</strong></a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.7/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases">历史版本</a></p>
+  <p><a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.8/A7R5-Toolbox-0.9.8-Windows-x64-Portable.zip"><strong>下载 Windows 便携版 · Download ZIP</strong></a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.8/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases">历史版本</a></p>
   <p><a href="#start">快速上手</a>　·　<a href="docs/guide.md">使用指南</a>　·　<a href="#notes">研究笔记</a>　·　<a href="#credits">致谢</a>　·　<a href="#english">English</a></p>
 </div>
 
-## 0.9.7 小范围试用版更新
+## 0.9.8 试用版更新
 
-**从 0.9.6 R5 换到 0.9.7，不用重刷相机，也不用重做首次准备。** 这版不增加相机功能，只把「旧任务提醒、归档和安装反馈」处理得更稳；先小范围试用，日常使用可以继续留在 [0.9.6 R5](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6)。
+**0.9.8 是 0.9.7 的紧急修复。** 0.9.7 在点「自动准备驱动」或「恢复 USB 磁盘访问」时可能报 `No module named 'driver_setup'`，驱动操作没有真正开始。0.9.8 已修复启动路径；0.9.7 的旧任务提醒、归档、安装反馈和摘要隐私改动全部继续包含。
 
-- **旧任务提醒**　上次中断或结果不明的任务会放在「安装与更新」页顶部，不用再进「驱动」页找。可以展开核对全部记录，同一分钟的多个任务也能分开辨认。
-- **归档更谨慎**　只归档**确认属于当前相机**、且记录显示还没进入写入阶段的旧任务；未关联或其他相机的任务会单列，不会跟着移动。确认后任务数量或归属有变化会停下重查；取消不会移动任何文件。
-- **失败也不消失**　归档失败会逐条说清楚任务现在在哪（已回原目录、仍在暂存、或暂时无法核实）。暂存目录读不了、或回滚失败时，旧任务仍会提醒并继续暂停，不能再次归档，不会悄悄解除暂停。
-- **安装反馈不被覆盖**　准备驱动、安装、连接检查后的结果、取消或错误提示，刷新记录时不会再被改回“待检查连接”。顶部卡片、状态和底部记录会一起刷新，尽量保留展开内容、选择和滚动位置。
-- **记录显示**　已完成的任务会正确显示属于当前相机；归档范围变化时，也不会再误报“仍在暂存或归档位置”。
-- **复制摘要更干净**　「复制问题摘要」默认只带时间、阶段、版本、错误类别、确认状态、写入状态和相机归属；不含相机别名、路径、目录名、序列号或原始错误。预览和复制的是同一份内容。
+**从 0.9.6 R5 或 0.9.7 换到 0.9.8，不用重刷相机，也不用重做首次准备。** 相机功能仍是 4.48；本次没有改相机固件或首次安装引擎。
+
+- **驱动准备和 USB 恢复能正常启动**　修复 `No module named 'driver_setup'`。现在按原流程请求管理员确认后继续检查，不会刚点下去就报错。之前报过这个错的用户请换用 0.9.8；旧版在报错前没有进入驱动操作，不会已经改了驱动或相机。
+- **旧任务提醒**　上次中断或结果不明的任务放在「安装与更新」页顶部，可展开核对；同一分钟的多个任务也能分开辨认。
+- **归档更谨慎**　只归档确认属于当前相机、且记录显示还没进入写入阶段的旧任务；未关联或其他相机的任务单列，不跟着移动。数量或归属有变化会停下重查；取消不会移动任何文件。
+- **失败也不消失**　归档失败会逐条说明任务现在在哪（已回原目录、仍在暂存、或暂时无法核实）。暂存目录读不了或回滚失败时，旧任务仍会提醒并继续暂停，不能再次归档。
+- **安装反馈不被覆盖**　准备驱动、安装、连接检查后的结果、取消或错误提示，刷新记录时不会被改回“待检查连接”。顶部卡片、状态和底部记录会一起刷新，尽量保留展开内容、选择和滚动位置。
+- **记录显示**　已完成任务会正确显示属于当前相机；归档范围变化时，不会再误报“仍在暂存或归档位置”。
+- **复制摘要更干净**　「复制问题摘要」默认只带时间、阶段、版本、错误类别、确认状态、写入状态和相机归属；不含相机别名、路径、目录名、序列号或原始错误；预览和复制是同一份内容。
 - **驱动页**　「驱动」页集中处理恢复 USB 磁盘访问和驱动维护；首次准备和日常更新页只保留安装流程。自动驱动准备、三语界面和布局修复继续保留。
 
 | 你的情况 | 选择工具箱 |
 | --- | --- |
-| 想帮忙测试旧任务/安装反馈修复，愿意接受小范围试用风险 | [0.9.7 小范围试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.7) |
-| 正常使用，想等 0.9.7 稳定后再升级 | [0.9.6 R5 试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6) |
+| 想使用最新修复（包括 0.9.7 的旧任务和安装反馈改动） | [0.9.8 试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.8) |
+| 想继续使用上一版，等新版稳定后再升级 | [0.9.6 R5 试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6) |
 | 已经在用 4.48，想沿用上一版简中界面 | [0.9.5](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.5) |
 | 想保留 4.44 的功能和原来的滤镜库 | [0.8.11 经典版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.11) |
 
 > [!IMPORTANT]
-> 0.9.7 先作为小范围试用版发布，暂不作为公开稳定版。它只做了电脑端测试和离线检查；Windows 10/11 的实际接机、首次安装和普通 USB 恢复仍需实机反馈。首次准备会写入机身，请先备份并保持供电稳定。
+> 0.9.8 为试用版。已做电脑端测试和离线检查；Windows 10/11 的实际接机、首次安装、驱动准备和普通 USB 恢复仍需实机反馈。首次准备会写入机身，请先备份并保持供电稳定；一次只连接一台相机，检查后不要换机或换 USB 口。
 
 ## 0.9.5 更新 · 4.48 功能包
 
@@ -106,9 +109,9 @@
 
 ## English
 
-[Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.7) · [Build from source](docs/build.md) · [Credits](#credits)
+[Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.8) · [Build from source](docs/build.md) · [Credits](#credits)
 
-**[0.9.7 is a small controlled trial](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.7)**, not a public stable release. It makes old-task reminders and archive handling more reliable, stops record refreshes from overwriting install/prepare/cancel/error feedback, and makes the default issue summary privacy-safe. There is no camera firmware change: switching from 0.9.6 R5 needs no reflash or repeat setup. Use 0.9.6 R5 if you prefer the previous version. Back up before first-time setup and keep the camera powered throughout.
+**[0.9.8 is a trial release](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.8)** and a hotfix for 0.9.7, which could fail with `No module named 'driver_setup'` when preparing drivers or restoring USB storage access. It includes all 0.9.7 old-task, install-feedback and privacy fixes. There is no camera firmware change: switching from 0.9.6 R5 or 0.9.7 needs no reflash or repeat setup. Back up before first-time setup and keep the camera powered throughout.
 
 Extract the full ZIP to a new folder and open `A7R5 Toolbox.exe`. The first-install component is included. If you already completed setup with an earlier Toolbox, skip it. You can edit filters and sounds offline with the camera disconnected.
 
