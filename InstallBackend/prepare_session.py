@@ -40,10 +40,24 @@ class PrepareOperation:
             "protocol": int(interface.bInterfaceProtocol),
             "endpoints": sorted(int(endpoint.bEndpointAddress) for endpoint in interface),
         }
-        expected = {
-            "number": 0, "alternate": 0, "interface_class": 8,
-            "subclass": 6, "protocol": 80, "endpoints": [2, 129],
-        }
+        # Profile interface-1 is the ordinary 0E0A MSC interface;
+        # interface-2 is the 0336 Senser service interface (vendor-specific,
+        # four bulk endpoints). Both are confirmed A7 R V identities. The
+        # service interface is opened during the second authentication and must
+        # not be rejected only because it is not the MSC layout.
+        pid = int(getattr(device, "idProduct", -1))
+        if pid == NORMAL_PID:
+            expected = {
+                "number": 0, "alternate": 0, "interface_class": 8,
+                "subclass": 6, "protocol": 80, "endpoints": [2, 129],
+            }
+        elif pid == SERVICE_PID:
+            expected = {
+                "number": 0, "alternate": 0, "interface_class": 255,
+                "subclass": 0, "protocol": 0, "endpoints": [2, 4, 129, 131],
+            }
+        else:
+            expected = None
         if observed != expected:
             raise PermissionError("相机接口指纹不是已确认的 A7R V MSC/Senser 接口，停止驱动准备。")
         self.interfaces_seen += 1
@@ -314,9 +328,9 @@ def run_prepare(output, *, pnp_nodes, ensure_service_driver, emit=lambda message
             same_port(current, port)
             log("target_confirmed", product=model, pid="0e0a", physical_port=port)
             unmount_camera(current, log)
+            report["phase"] = "service_start"
             auth = open_auth(current)
             report["service_start_requested"] = True
-            report["phase"] = "service_start"
             auth.start()
             report["phase"] = "authentication"
             auth.authenticate()
@@ -351,8 +365,8 @@ def run_prepare(output, *, pnp_nodes, ensure_service_driver, emit=lambda message
             log("service_identity_seen", pid="0336", physical_port=port)
             tell("服务身份已出现，正在验证服务接口（不读取文件、不写入）…")
             deadline = clock() + 120
-            auth = open_auth(service)
             report["phase"] = "service_start"
+            auth = open_auth(service)
             auth.start()
             report["phase"] = "authentication"
             auth.authenticate()

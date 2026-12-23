@@ -4,36 +4,36 @@
   <p><strong>Sony A7R V 的 Windows 工作台 · 首次准备、固件生成、24 槽滤镜与自定义快门声</strong><br />
   Set up your Sony A7R V, build firmware, arrange 24 filter slots and edit shutter sounds.</p>
   <p>
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.10"><img src="docs/toolbox.svg" alt="Toolbox v0.9.10 试用版" /></a>
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.11"><img src="docs/toolbox.svg" alt="Toolbox v0.9.11 试用版" /></a>
     <img src="docs/windows.svg" alt="Windows 10 / 11 x64" />
     <img src="docs/ui.svg" alt="WinUI 3" />
     <a href="LICENSE"><img src="docs/license.svg" alt="PolyForm Noncommercial 1.0.0" /></a>
   </p>
-  <p><a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.10/A7R5-Toolbox-0.9.10-Windows-x64-Portable.zip"><strong>下载 Windows 便携版 · Download ZIP</strong></a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.10/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases">历史版本</a></p>
+  <p><a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.11/A7R5-Toolbox-0.9.11-Windows-x64-Portable.zip"><strong>下载 Windows 便携版 · Download ZIP</strong></a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.11/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases">历史版本</a></p>
   <p><a href="#start">快速上手</a>　·　<a href="docs/guide.md">使用指南</a>　·　<a href="#notes">研究笔记</a>　·　<a href="#credits">致谢</a>　·　<a href="#english">English</a></p>
 </div>
 
-## 0.9.10 试用版更新
+## 0.9.11 试用版更新
 
-**0.9.10 修复 0.9.9 驱动准备认证时的 `TypeError: 'NoneType' object is not callable`。** 0.9.9 在读取相机认证回复的代码里，把“超时时间”参数和内部计时函数用了同一个名字；真正读取时计时函数变成了空值，于是认证报文刚发完就报这个错。现在已改名，认证回复可以正常读取。
+**0.9.11 修复 0.9.10 在服务身份 0336 处的接口指纹误判。** 0.9.10 已经能发出认证并读回复；第一次认证通过后，相机会切换到 `054C:0336` 服务模式，接口变成 vendor-specific 的 Senser 服务接口。原来的检查只认普通 0E0A 的 MSC 接口，于是把正确切到服务模式的相机误报成“相机接口指纹不是已确认的 A7R V MSC/Senser 接口”。0.9.11 按随包 `profile.json` 同时接受已确认的 0E0A MSC 和 0336 Senser 两种接口；其他接口仍拒绝。
 
-0.9.9 对 `START/STOP Pipe error` 的容错、0.9.8 对 `No module named 'driver_setup'` 的修复，以及 0.9.7 的旧任务提醒、归档、安装反馈和摘要隐私改动全部继续包含。
+0.9.10 对认证读取 `TypeError` 的修复、0.9.9 的 START/STOP `Pipe error` 容错、0.9.8 的 `No module named 'driver_setup'` 修复，以及 0.9.7 的旧任务提醒、归档、安装反馈和摘要隐私改动全部继续包含。
 
-**从 0.9.6 R5 或 0.9.7/0.9.8/0.9.9 换到 0.9.10，不用重刷相机，也不用重做首次准备。** 相机功能仍是 4.48；本次没有改相机固件、首次安装引擎或其他驱动逻辑。
+**从 0.9.6 R5 或 0.9.7–0.9.10 换到 0.9.11，不用重刷相机，也不用重做首次准备。** 相机功能仍是 4.48；本次没有改相机固件、首次安装引擎或其他驱动逻辑。
 
-- **认证回复能正常读取**　修复 `TypeError: 'NoneType' object is not callable`；它发生在认证第一次读取回复时，不是相机拒绝，也不是报错前已经写入。
-- **之前的修复都在**　START/STOP 的 `Pipe error` 仍按上游流程继续认证；`No module named 'driver_setup'` 已修；旧任务/归档/安装反馈/摘要隐私/归属显示和「驱动」页继续保留。
-- **如果 0.9.9 之前连续重试过**　升级后请把相机彻底断电重开，重新以「海量存储器」连接一次，再点驱动准备；之前失败可能让相机/USB 停在旧状态。不要连续重复点。
+- **0336 服务接口能正常通过检查**　第一次认证通过、相机切到服务模式后，不再把正确的 Senser 接口误判；第二次认证和退出服务继续按原流程。错误提示的阶段也更准确：打开接口/服务开始阶段会显示 `service_start`。
+- **之前修复都在**　认证读取 `TypeError` 已修；START/STOP `Pipe error` 仍按上游容错；`No module named 'driver_setup'` 已修；旧任务/归档/安装反馈/摘要隐私/归属显示继续保留。
+- **如果之前连续重试过**　升级后请把相机彻底断电重开，重新以「海量存储器」连接一次，再点驱动准备；之前失败可能让相机/USB 停在旧状态。不要连续重复点。
 
 | 你的情况 | 选择工具箱 |
 | --- | --- |
-| 想使用最新修复（包括 0.9.7–0.9.9 的旧任务、安装反馈与驱动启动修复） | [0.9.10 试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.10) |
+| 想使用最新修复（包括 0.9.7–0.9.10 的旧任务、安装反馈与驱动修复） | [0.9.11 试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.11) |
 | 想继续使用上一版，等新版稳定后再升级 | [0.9.6 R5 试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6) |
 | 已经在用 4.48，想沿用上一版简中界面 | [0.9.5](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.5) |
 | 想保留 4.44 的功能和原来的滤镜库 | [0.8.11 经典版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.11) |
 
 > [!IMPORTANT]
-> 0.9.10 为试用版。已做电脑端测试和离线检查；Windows 10/11 的实际接机、首次安装、驱动准备和普通 USB 恢复仍需实机反馈。首次准备会写入机身，请先备份并保持供电稳定；一次只连接一台相机，检查后不要换机或换 USB 口。
+> 0.9.11 为试用版。已做电脑端测试和离线检查；Windows 10/11 的实际接机、首次安装、驱动准备和普通 USB 恢复仍需实机反馈。首次准备会写入机身，请先备份并保持供电稳定；一次只连接一台相机，检查后不要换机或换 USB 口。
 
 ## 0.9.5 更新 · 4.48 功能包
 
@@ -106,9 +106,9 @@
 
 ## English
 
-[Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.10) · [Build from source](docs/build.md) · [Credits](#credits)
+[Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.11) · [Build from source](docs/build.md) · [Credits](#credits)
 
-**[0.9.10 is a trial release](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.10)**, a hotfix for 0.9.9. It fixes a timeout-helper name collision that raised `TypeError: 'NoneType' object is not callable` while reading the first authentication reply. It includes the 0.9.9 START/STOP `Pipe error` tolerance, the 0.9.8 `No module named 'driver_setup'` fix and all 0.9.7 old-task, install-feedback and privacy fixes. No camera firmware change: switching from 0.9.6 R5 or 0.9.7–0.9.9 needs no reflash or repeat setup. If you retried several times before, power-cycle the camera and reconnect in Mass Storage mode. Back up before first-time setup and keep the camera powered throughout.
+**[0.9.11 is a trial release](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.11)**, a hotfix for 0.9.10. It accepts both confirmed A7 R V interface profiles: the ordinary 0E0A MSC interface and the 0336 Senser service interface (vendor-specific, four bulk endpoints), so the camera is not rejected after switching to service mode. It includes the 0.9.10 authentication-read `TypeError` fix, the 0.9.9 START/STOP `Pipe error` tolerance, the 0.9.8 `No module named 'driver_setup'` fix and all 0.9.7 old-task, install-feedback and privacy fixes. No camera firmware change: switching from 0.9.6 R5 or 0.9.7–0.9.10 needs no reflash or repeat setup. If you retried several times before, power-cycle the camera and reconnect in Mass Storage mode. Back up before first-time setup and keep the camera powered throughout.
 
 Extract the full ZIP to a new folder and open `A7R5 Toolbox.exe`. The first-install component is included. If you already completed setup with an earlier Toolbox, skip it. You can edit filters and sounds offline with the camera disconnected.
 

@@ -37,12 +37,12 @@ class Endpoint:
 class Interface:
     bInterfaceNumber = 0
     bAlternateSetting = 0
-    bInterfaceClass = 8
-    bInterfaceSubClass = 6
-    bInterfaceProtocol = 80
 
-    def __init__(self):
-        self.endpoints = [Endpoint(2), Endpoint(129)]
+    def __init__(self, interface_class=8, subclass=6, protocol=80, endpoints=None):
+        self.bInterfaceClass = interface_class
+        self.bInterfaceSubClass = subclass
+        self.bInterfaceProtocol = protocol
+        self.endpoints = endpoints or [Endpoint(2), Endpoint(129)]
 
     def __iter__(self):
         return iter(self.endpoints)
@@ -61,6 +61,10 @@ class Device:
         self.controls = []
 
     def get_active_configuration(self):
+        if self.idProduct == 0x0336:
+            # Matches profile interface-2: vendor-specific service interface.
+            return {(0, 0): Interface(255, 0, 0, [Endpoint(129), Endpoint(2),
+                                                  Endpoint(131), Endpoint(4)])}
         return {(0, 0): Interface()}
 
     def write(self, data, *args, **kwargs):
