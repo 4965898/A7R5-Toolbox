@@ -218,6 +218,8 @@ class Operation(BaseOperation):
             terminal_sha256=hashlib.sha256(terminal).hexdigest(),output_sha256=hashlib.sha256(data).hexdigest(),
             journal_sha256=hashlib.sha256(journal).hexdigest())
         save(self.output/'trust-native-verified.json',receipt)
+        native_proof=host_resilience.native_write_proof(
+            report,self.config.get('candidate_sha256'),self.expected_candidate)
         if self.force:
             raw=bytearray();download_hash=hashlib.sha256()
             expected_sectors=b''.join(base64.b64decode(row['after'],validate=True) for row in self.patch)
@@ -257,12 +259,6 @@ class Operation(BaseOperation):
                 # not misreport that as "write unknown".  This downgrade is
                 # intentionally limited to the missing-preload, normal,
                 # non-forced full-partition path.
-                native_proof=(report.get('native_write_complete') is True
-                    and report.get('native_full_readback_verified') is True
-                    and report.get('native_reopened_readback_verified') is True
-                    and report.get('native_logical_partition_sha256')==self.config.get('candidate_sha256')
-                    and self.expected_candidate is not None
-                    and hashlib.sha256(self.expected_candidate).hexdigest()==self.config.get('candidate_sha256'))
                 if (self.force or self.sector_readback or not self.expected_preload_absent
                         or not host_resilience.is_usb_timeout(error) or not native_proof):
                     raise
@@ -287,7 +283,26 @@ class Operation(BaseOperation):
             report['preload_after_verified_by']='trust-stock-absent-native'
         elif read('preload-after','/etc/ld.so.preload')!=baseline:
             raise ValueError('预加载变化')
-        if read('state-repeat',self.prefix+'.state')!=terminal:raise ValueError('重复终态变化')
+        state_repeat_timeout=False
+        try:
+            repeated=read('state-repeat',self.prefix+'.state')
+        except BaseException as error:
+            # The host full-partition readback has already matched the
+            # candidate at the check above, and the native task proved write,
+            # full readback and reopened readback. A host USB timeout on this
+            # last redundant state-repeat read must not turn a verified write
+            # into "write unknown" or withhold STOP. Keep the same narrow
+            # conditions as the existing host-readback-timeout fallback.
+            if not host_resilience.state_repeat_timeout_allowed(
+                    report,self.config.get('candidate_sha256'),self.expected_candidate,
+                    force=self.force,sector_readback=self.sector_readback,
+                    expected_preload_absent=self.expected_preload_absent,error=error):
+                raise
+            state_repeat_timeout=True
+            report.update(state_repeat_timeout=True,
+                state_repeat_error=type(error).__name__+': '+str(error),
+                state_repeat_verified=False)
+        if not state_repeat_timeout and repeated!=terminal:raise ValueError('重复终态变化')
         report.update(protocol_gate_passed=True,root_task_done=True,root_uid=0,root_euid=0,
             preload_unchanged=True,self_unlink_receipt=True,complete_partition_readback_verified=not self.sector_readback,
             planned_sector_readback_verified=self.sector_readback,patch_sectors=258,logical_write_bytes=132096,

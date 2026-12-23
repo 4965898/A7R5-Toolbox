@@ -6,6 +6,7 @@ Windows file replace that antivirus briefly holds open, and classify the
 timeout exception used by the two post-terminal fallback paths.
 """
 import contextlib
+import hashlib
 import os
 import time
 
@@ -21,6 +22,36 @@ BULK_READ_TIMEOUT_MS = 20000
 def is_usb_timeout(error):
     """Return True for the libusb timeout raised by the bundled PyUSB."""
     return type(error).__name__ == "USBTimeoutError"
+
+
+def native_write_proof(report, candidate_sha, expected_candidate):
+    """Return True only for the exact native write/readback proof path.
+
+    Used by the narrow host-timeout fallbacks. The camera must have reported
+    native write complete, full readback verified and reopened readback
+    verified, and the native logical partition hash and the compiled candidate
+    must both match the manifest.
+    """
+    return (report.get("native_write_complete") is True
+            and report.get("native_full_readback_verified") is True
+            and report.get("native_reopened_readback_verified") is True
+            and report.get("native_logical_partition_sha256") == candidate_sha
+            and expected_candidate is not None
+            and hashlib.sha256(expected_candidate).hexdigest() == candidate_sha)
+
+
+def state_repeat_timeout_allowed(report, candidate_sha, expected_candidate, *,
+                                 force, sector_readback, expected_preload_absent, error):
+    """Allow only a final redundant state-repeat read to time out.
+
+    At this point the host full-partition readback has already matched the
+    candidate, so the native proof plus the already-verified host readback are
+    sufficient. This deliberately does not cover forced/sector downloads or
+    content-baseline paths.
+    """
+    return (not force and not sector_readback and expected_preload_absent
+            and is_usb_timeout(error)
+            and native_write_proof(report, candidate_sha, expected_candidate))
 
 
 def replace_with_retry(source, target, *, attempts=8, delay=0.2):

@@ -4,36 +4,34 @@
   <p><strong>Sony A7R V 的 Windows 工作台 · 首次准备、固件生成、24 槽滤镜与自定义快门声</strong><br />
   Set up your Sony A7R V, build firmware, arrange 24 filter slots and edit shutter sounds.</p>
   <p>
-    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.11"><img src="docs/toolbox.svg" alt="Toolbox v0.9.11 试用版" /></a>
+    <a href="https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.12"><img src="docs/toolbox.svg" alt="Toolbox v0.9.12 试用版" /></a>
     <img src="docs/windows.svg" alt="Windows 10 / 11 x64" />
     <img src="docs/ui.svg" alt="WinUI 3" />
     <a href="LICENSE"><img src="docs/license.svg" alt="PolyForm Noncommercial 1.0.0" /></a>
   </p>
-  <p><a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.11/A7R5-Toolbox-0.9.11-Windows-x64-Portable.zip"><strong>下载 Windows 便携版 · Download ZIP</strong></a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.11/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases">历史版本</a></p>
+  <p><a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.12/A7R5-Toolbox-0.9.12-Windows-x64-Portable.zip"><strong>下载 Windows 便携版 · Download ZIP</strong></a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases/download/v0.9.12/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/Aestate/A7R5-Toolbox/releases">历史版本</a></p>
   <p><a href="#start">快速上手</a>　·　<a href="docs/guide.md">使用指南</a>　·　<a href="#notes">研究笔记</a>　·　<a href="#credits">致谢</a>　·　<a href="#english">English</a></p>
 </div>
 
-## 0.9.11 试用版更新
+## 0.9.12 试用版更新
 
-**0.9.11 修复 0.9.10 在服务身份 0336 处的接口指纹误判。** 0.9.10 已经能发出认证并读回复；第一次认证通过后，相机会切换到 `054C:0336` 服务模式，接口变成 vendor-specific 的 Senser 服务接口。原来的检查只认普通 0E0A 的 MSC 接口，于是把正确切到服务模式的相机误报成“相机接口指纹不是已确认的 A7R V MSC/Senser 接口”。0.9.11 按随包 `profile.json` 同时接受已确认的 0E0A MSC 和 0336 Senser 两种接口；其他接口仍拒绝。
+**0.9.12 修复 0.9.11 在写入完成后误报“写入结果待核实”。** 少数电脑上，相机已经完成写入、机内完整读回和重新打开读回，主机完整分区回读也核对一致；就在最后一次“重复读取终态”时 USB 超时，旧逻辑把这次超时当成整体失败，没发 STOP，界面显示“写入结果待核实”。0.9.12 在已有完整证明时允许这一次重复读取超时，并继续正常退出服务；其他超时或缺证据仍停止。
 
-0.9.10 对认证读取 `TypeError` 的修复、0.9.9 的 START/STOP `Pipe error` 容错、0.9.8 的 `No module named 'driver_setup'` 修复，以及 0.9.7 的旧任务提醒、归档、安装反馈和摘要隐私改动全部继续包含。
+**从 0.9.11 换到 0.9.12，不用重刷相机，也不用重做首次准备。** 相机功能仍是 4.48；本次没有改相机固件、首次安装引擎或其他驱动逻辑。
 
-**从 0.9.6 R5 或 0.9.7–0.9.10 换到 0.9.11，不用重刷相机，也不用重做首次准备。** 相机功能仍是 4.48；本次没有改相机固件、首次安装引擎或其他驱动逻辑。
-
-- **0336 服务接口能正常通过检查**　第一次认证通过、相机切到服务模式后，不再把正确的 Senser 接口误判；第二次认证和退出服务继续按原流程。错误提示的阶段也更准确：打开接口/服务开始阶段会显示 `service_start`。
-- **之前修复都在**　认证读取 `TypeError` 已修；START/STOP `Pipe error` 仍按上游容错；`No module named 'driver_setup'` 已修；旧任务/归档/安装反馈/摘要隐私/归属显示继续保留。
-- **如果之前连续重试过**　升级后请把相机彻底断电重开，重新以「海量存储器」连接一次，再点驱动准备；之前失败可能让相机/USB 停在旧状态。不要连续重复点。
+- **已验证的写入不再被误报**　需要同时具备：机内写入完成、机内完整读回、重新打开读回、主机整分区回读一致、缺失预加载路径且非强制安装。满足时，最后重复终态读取的 USB 超时会记录为 `state_repeat_timeout`，继续退出服务；不满足仍是“结果待核实”。
+- **0.9.11 的任务先不要重复安装**　日志显示写入和读回已经验证；请保留任务、供电和连接，按界面「恢复引导」处理，先把相机彻底断电重开，确认屏幕正常。不要再点一次首次安装。
+- **之前的修复都在**　0.9.11 的 0336 服务接口、0.9.10 的认证读取、0.9.9 的 Pipe 容错、0.9.8 的 `driver_setup` 导入、0.9.7 的旧任务和安装反馈修复全部继续包含。
 
 | 你的情况 | 选择工具箱 |
 | --- | --- |
-| 想使用最新修复（包括 0.9.7–0.9.10 的旧任务、安装反馈与驱动修复） | [0.9.11 试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.11) |
+| 想使用最新修复（包括旧任务、安装反馈与驱动修复） | [0.9.12 试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.12) |
 | 想继续使用上一版，等新版稳定后再升级 | [0.9.6 R5 试用版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.6) |
 | 已经在用 4.48，想沿用上一版简中界面 | [0.9.5](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.5) |
 | 想保留 4.44 的功能和原来的滤镜库 | [0.8.11 经典版](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.8.11) |
 
 > [!IMPORTANT]
-> 0.9.11 为试用版。**2026-12-23 已收到机主与多位用户反馈：驱动准备、备份和首次安装成功。** Windows 10/11 不同环境和普通 USB 恢复的长期表现仍在收集。首次准备会写入机身，请先备份并保持供电稳定；一次只连接一台相机，检查后不要换机或换 USB 口。
+> 0.9.12 为试用版。已收到机主与多位用户反馈驱动准备、备份和首次安装成功；不同 Windows/相机环境的长尾表现仍在收集。首次准备会写入机身，请先备份并保持供电稳定；一次只连接一台相机，检查后不要换机或换 USB 口。
 
 ## 0.9.5 更新 · 4.48 功能包
 
@@ -106,9 +104,9 @@
 
 ## English
 
-[Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.11) · [Build from source](docs/build.md) · [Credits](#credits)
+[Download for Windows x64](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.12) · [Build from source](docs/build.md) · [Credits](#credits)
 
-**[0.9.11 is a trial release](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.11)**, a hotfix for 0.9.10. It accepts both confirmed A7 R V interface profiles: the ordinary 0E0A MSC interface and the 0336 Senser service interface (vendor-specific, four bulk endpoints), so the camera is not rejected after switching to service mode. It includes the 0.9.10 authentication-read `TypeError` fix, the 0.9.9 START/STOP `Pipe error` tolerance, the 0.9.8 `No module named 'driver_setup'` fix and all 0.9.7 old-task, install-feedback and privacy fixes. No camera firmware change: switching from 0.9.6 R5 or 0.9.7–0.9.10 needs no reflash or repeat setup. If you retried several times before, power-cycle the camera and reconnect in Mass Storage mode. Back up before first-time setup and keep the camera powered throughout.
+**[0.9.12 is a trial release](https://github.com/Aestate/A7R5-Toolbox/releases/tag/v0.9.12)**, a hotfix for 0.9.11. After the camera had already completed the write, native full readback, reopened readback and the host full-partition readback check, a final repeated-state read could time out and wrongly mark the task as "write result unknown". 0.9.12 tolerates that final redundant timeout only with the full proof and still sends STOP; other timeouts still stop. It includes all earlier driver and UI fixes. No camera firmware change: switching from 0.9.6 R5 or 0.9.7–0.9.11 needs no reflash or repeat setup. If a 0.9.11 task was marked unknown, do not repeat the install; follow the recovery guide and power-cycle the camera first.
 
 Extract the full ZIP to a new folder and open `A7R5 Toolbox.exe`. The first-install component is included. If you already completed setup with an earlier Toolbox, skip it. You can edit filters and sounds offline with the camera disconnected.
 
