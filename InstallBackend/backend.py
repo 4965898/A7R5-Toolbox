@@ -228,6 +228,31 @@ class Native:
     def identity(self):
         return self.host.identify()
 
+    def pnp_nodes(self):
+        """Read-only Windows PnP rows (including service identity before WinUSB)."""
+        return self.host.winhost.sony_nodes()
+
+    def prepare(self, folder, events, trace):
+        import driver_setup
+        if not driver_setup.is_admin():
+            raise driver_setup.DriverSetupError(
+                "自动准备驱动需要管理员权限；请确认本次 UAC 请求，未安装任何驱动。")
+        from driver_prepare import prepare_job
+
+        def emit(message):
+            events.emit("prepare", message)
+
+        return prepare_job(folder, pnp_nodes=self.pnp_nodes, emit=emit, trace=trace)
+
+    def restore_msc(self, folder, events, trace):
+        from driver_uninstall import restore_msc_job
+
+        def emit(message):
+            events.emit("restore-msc", message)
+
+        trace.update(stage="restore-msc", device_IO=False)
+        return restore_msc_job(folder, emit=emit, pnp_nodes=self.pnp_nodes)
+
 
 def completed(value):
     return (value.get("task_complete") is True and value.get("device_IO") is True
@@ -262,6 +287,16 @@ def execute(request, folder, native, events, trace=None):
         ready = probe.get("driver_ready") is True and probe.get("model") == "ILCE-7RM5"
         return dict(state="ready" if ready else "not-ready", task_complete=ready, device_IO=True,
                     message=probe.get("next_step", "未确认相机接口。"))
+    if action == "prepare":
+        if request.get("approved") is not True:
+            raise ValueError("未收到本次驱动准备确认。")
+        events.emit("prepare", "正在准备两阶段 WinUSB 驱动并测试连接；不会读取备份或写入机身。")
+        return native.prepare(folder, events, trace)
+    if action == "restore-msc":
+        if request.get("approved") is not True:
+            raise ValueError("未收到本次恢复 MSC 的确认。")
+        events.emit("restore-msc", "正在仅移除普通 054C:0E0A 的 OEM 驱动；保留 054C:0336 驱动，不会写入机身或存储卡。")
+        return native.restore_msc(folder, events, trace)
     if action != "install" or request.get("approved") is not True:
         raise ValueError("未收到本次安装确认。")
     if request.get("current") != "4.00":
@@ -367,11 +402,84 @@ def execute(request, folder, native, events, trace=None):
                 native_verified_only=native_only, message=message)
 
 
+def _reparse_or_symlink(path):
+    try:
+        if path.is_symlink():
+            return True
+        if path.exists() and (path.stat().st_file_attributes & 0x400):
+            return True
+    except AttributeError:
+        return False
+    except OSError:
+        return True
+    return False
+
+
+def validate_job_request(folder, request):
+    """Bind an elevated request to its expected root, action and engine path.
+
+    The portable package is unsigned and the job folder lives in the user's
+    profile; this is not a cryptographic nonce.  It does, however, reject a
+    request that was moved out of the expected task root or redirected to a
+    different engine directory, and it prevents an install request from being
+    silently changed into a driver action (or vice versa).
+    """
+    folder = Path(folder)
+    root_name = folder.parent.name
+    allowed = {"InstallTasks": {"install", "info", "probe"},
+               "DriverJobs": {"prepare", "restore-msc"}}
+    action = request.get("action")
+    if root_name not in allowed or action not in allowed[root_name]:
+        raise ValueError("任务目录与请求动作不匹配，拒绝执行。")
+    data_root = folder.parent.parent
+    expected_engine = (data_root / "InstallRuntime" / "v1.0" / "A7R5-Studio" / "A7R5Studio" / "engine").resolve()
+    try:
+        requested_engine = Path(str(request.get("engine", ""))).resolve()
+    except (OSError, ValueError):
+        raise ValueError("安装组件路径无效，拒绝执行。") from None
+    if requested_engine != expected_engine:
+        raise ValueError("安装组件路径与本次任务不一致，拒绝执行。")
+    return None
+
+
+def active_other_jobs(folder):
+    """Return an unfinished elevated job from either task directory, if any.
+
+    The UI can disappear while its elevated backend is still running.  Driver
+    jobs live in DriverJobs for separate history, but they are still system
+    changes and must block a new install/prepare/restore task in the other root.
+    """
+    folder = Path(folder).resolve()
+    names = ("InstallTasks", "DriverJobs")
+    roots = []
+    if folder.parent.name in names:
+        roots.append(folder.parent)
+        sibling = folder.parent.parent / ("DriverJobs" if folder.parent.name == "InstallTasks"
+                                          else "InstallTasks")
+        if sibling.is_dir():
+            roots.append(sibling)
+    for root in roots:
+        for other in root.iterdir():
+            if (other == folder or not (other / "STARTED").is_dir()
+                    or (other / "summary.json").is_file()):
+                continue
+            try:
+                prior = json.loads((other / "request.json").read_text(encoding="utf-8"))
+            except Exception:
+                raise ValueError("存在未完成且无法核实的系统任务，请保留目录并核实。")
+            if prior.get("action") in ("install", "prepare", "restore-msc"):
+                raise ValueError("另一次系统任务尚无最终回执，请保留任务并核实。")
+    return None
+
+
 def main(argv=None, factory=Native):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2 or argv[0] != "--job":
         return 2
-    folder = Path(argv[1]).resolve(strict=True)
+    raw_folder = Path(argv[1])
+    if _reparse_or_symlink(raw_folder):
+        return 2
+    folder = raw_folder.resolve(strict=True)
     events = Events(folder / "events.jsonl")
     # A single task runs once. Unknown results remain on disk and are never automatically repeated.
     try:
@@ -381,19 +489,18 @@ def main(argv=None, factory=Native):
     result = None
     trace = {}
     try:
-        request = json.loads((folder / "request.json").read_text(encoding="utf-8"))
-        if request.get("schema") != 1 or request.get("action") not in ("info", "probe", "install"):
+        request_path = folder / "request.json"
+        if _reparse_or_symlink(request_path):
+            raise ValueError("任务请求路径异常，拒绝执行。")
+        request = json.loads(request_path.read_text(encoding="utf-8"))
+        if request.get("schema") != 1 or request.get("action") not in (
+                "info", "probe", "install", "prepare", "restore-msc"):
             raise ValueError("无效的安装请求。")
+        validate_job_request(folder, request)
         # A parent window can disappear while its elevated child is still running.
-        # Reuse the durable task markers. No second lock or timeout-based override.
-        if request["action"] != "info" and folder.parent.name == "InstallTasks":
-            for other in folder.parent.iterdir():
-                if (other == folder or not (other / "STARTED").is_dir()
-                        or (other / "summary.json").is_file()):
-                    continue
-                prior = json.loads((other / "request.json").read_text(encoding="utf-8"))
-                if prior.get("action") == "install":
-                    raise ValueError("另一次首次准备尚无最终回执，请保留任务并核实。")
+        # Reuse durable markers across InstallTasks and DriverJobs; no timeout override.
+        if request["action"] != "info":
+            active_other_jobs(folder)
         with contextlib.redirect_stdout(events), contextlib.redirect_stderr(events):
             result = execute(request, folder, factory(request["engine"]), events, trace)
     except Exception as error:

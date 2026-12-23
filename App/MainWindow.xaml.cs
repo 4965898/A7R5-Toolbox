@@ -81,9 +81,10 @@ public sealed partial class MainWindow : Window
         if (ContentArea == null || Badge == null || FeaturePanel == null || MainHint == null || RescueHint == null) return;
         double extra = Math.Max(0, TextScale - 1);
         // Keep the navigation labels and actions visible before optional branding.
-        bool tight = width < 825 + 300 * extra;
-        BrandTitle.Visibility = Show(width >= 830 + 410 * extra);
-        Badge.Visibility = Show(width > 1010 + 490 * extra);
+        bool longLabels = Lang.Active == Lang.English;
+        bool tight = width < (longLabels ? 920 : 825) + 300 * extra;
+        BrandTitle.Visibility = Show(width >= (longLabels ? 1030 : 890) + 410 * extra);
+        Badge.Visibility = Show(width > (longLabels ? 1140 : 1010) + 490 * extra);
         foreach (Button tab in Tabs.Children)
         {
             double pad = tight ? 8 : 15;
@@ -270,6 +271,7 @@ public sealed partial class MainWindow : Window
             case 7: await Home(); break;
             case 8: SoundPage(); break;
             case 9: FirmwareDesk(); break;
+            case 10: await DriverPage(); break;
             case FirstInstallPreference.BuilderTab: Header(Lang.Get("Builder.5"), Lang.Get("MainWindow.OpenPage.1")); Refresh(); break;
             case 4: await HistoryPage(); break;
             case 5: VerifyPage(); break;

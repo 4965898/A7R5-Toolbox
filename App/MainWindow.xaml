@@ -14,7 +14,7 @@
      <TextBlock x:Name="BrandTitle" FontWeight="Bold" FontSize="19" Foreground="#18181B">A7R5 Toolbox<Run Foreground="#FF6900">.</Run></TextBlock>
     </StackPanel>
     <ListView x:Name="Nav" Visibility="Collapsed" SelectionChanged="Navigate">
-<ListViewItem Content="0"/><ListViewItem Content="1"/><ListViewItem Content="2"/><ListViewItem Content="3"/><ListViewItem Content="4"/><ListViewItem Content="5"/><ListViewItem Content="6"/><ListViewItem Content="7"/><ListViewItem Content="8"/><ListViewItem Content="9"/>
+<ListViewItem Content="0"/><ListViewItem Content="1"/><ListViewItem Content="2"/><ListViewItem Content="3"/><ListViewItem Content="4"/><ListViewItem Content="5"/><ListViewItem Content="6"/><ListViewItem Content="7"/><ListViewItem Content="8"/><ListViewItem Content="9"/><ListViewItem Content="10"/>
     </ListView>
     <Grid Grid.Column="1" x:Name="TopBar" ColumnSpacing="8">
      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

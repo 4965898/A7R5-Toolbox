@@ -14,7 +14,7 @@
     <ApplicationIcon>Assets/A7R5.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.9.6</Version>
+    <Version>0.9.7</Version>
     <RootNamespace>A7R5Toolbox</RootNamespace>
     <Product>A7R5 Toolbox</Product>
     <AssemblyTitle>A7R5 Toolbox</AssemblyTitle>
@@ -37,12 +37,7 @@
     <Copy SourceFiles="@(SetupFiles)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
     <Error Condition="!Exists('$(TargetDir)A7R5Setup.exe')" Text="Missing A7R5Setup.exe" />
   </Target>
-  <ItemGroup>
-    <Content Remove="Assets/Zadig/*.png" />
-    <Content Include="Assets/Zadig/*.png"
-             CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="PreserveNewest" />
-  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Include="Strings/zh-Hans.json" WithCulture="false" LogicalName="Toolbox.zh-Hans.json" />
     <EmbeddedResource Include="Strings/zh-Hant.json" WithCulture="false" LogicalName="Toolbox.zh-Hant.json" />

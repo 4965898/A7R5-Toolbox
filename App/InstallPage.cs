@@ -74,22 +74,20 @@ public sealed partial class MainWindow
                 : Lang.Get("InstallPage.InstallPage.9") + recorded;
         }
         RefreshProgress();
-        var headerRow = Row(TitleText(Lang.Get("InstallPage.InstallPage.8")), progress, ActionButton(Lang.Get("InstallPage.InstallPage.10"), CorrectFirstInstall));
-        Other.Children.Add(Card(headerRow));
-        var modeRow = Row(TitleText(Lang.Get("InstallPage.InstallPage.11")), mode, ActionButton(Lang.Get("InstallPage.InstallPage.12"), async () =>
-            {
-                await Dialog(Lang.Get("InstallPage.InstallPage.13"), Stack(
-                    Note(Lang.Get("InstallPage.InstallPage.14")),
-                    Note(Lang.Get("InstallPage.InstallPage.15"))));
-            }));
-        void HeaderLayout()
+        var help = ActionButton(Lang.Get("InstallPage.InstallPage.12"), async () =>
         {
-            headerRow.Orientation = modeRow.Orientation =
-                TextScale > 1.25 ? Orientation.Vertical : Orientation.Horizontal;
-        }
+            await Dialog(Lang.Get("InstallPage.InstallPage.13"), Stack(
+                Note(progress.Text),
+                Note(Lang.Get("InstallPage.InstallPage.14")),
+                Note(Lang.Get("InstallPage.InstallPage.15"))));
+        });
+        var modeRow = SetupTools(mode, help, ActionButton(Lang.Get("InstallPage.InstallPage.10"), CorrectFirstInstall));
+        void HeaderLayout() => modeRow.Orientation =
+            TextScale > 1.25 || Root.ActualWidth < 780 * TextScale ? Orientation.Vertical : Orientation.Horizontal;
+        modeRow.SizeChanged += (_, _) => HeaderLayout();
         reflowPage = HeaderLayout;
         HeaderLayout();
-        Other.Children.Add(Card(modeRow));
+        Other.Children.Add(modeRow);
         Other.Children.Add(content);
         async Task ShowStock()
         {
@@ -151,26 +149,27 @@ public sealed partial class MainWindow
         }
         async Task Intro()
         {
-            static Border Tag(string label) => new()
-            {
-                Background = ColorOf("Slot"),
-                CornerRadius = new CornerRadius(7), Padding = new Thickness(10, 5, 10, 5),
-                Child = new TextBlock { Text = label, FontSize = 12, Foreground = ColorOf("Dim") }
-            };
-            static Grid Panel(FrameworkElement left, FrameworkElement right)
-            {
-                var grid = new Grid { ColumnSpacing = 16 };
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                grid.Children.Add(left);
-                Grid.SetColumn(right, 1);
-                grid.Children.Add(right);
-                return grid;
-            }
+            static Border Tag(string label) => SetupTag(label);
+            static Grid Panel(FrameworkElement left, FrameworkElement right) => SetupLine(left, right);
             static StackPanel LabelRow(string glyph, string title) =>
                 Row(new FontIcon { Glyph = glyph, FontSize = 18, Foreground = ColorOf("Ink") }, TitleText(title));
 
-            var pending = flow.Records().FirstOrDefault(job => job.Affects(active));
+            // Put the interruption card at the top of the firmware/install page,
+            // next to the camera; no need to visit the maintenance Drivers page.
+            // The host is refreshed in place with the same record read as the
+            // bottom list, so a new/updated/re-associated task never leaves a
+            // stale card or stale buttons above it.
+            var pendingHost = Stack();
+            content.Children.Add(pendingHost);
+            InstallJob? pending = null;
+            void RefreshPendingCard()
+            {
+                pending = flow.Records().FirstOrDefault(job => job.Affects(active));
+                pendingHost.Children.Clear();
+                var card = PendingRecoveryCard(flow);
+                if (card != null) pendingHost.Children.Add(card);
+            }
+            RefreshPendingCard();
             bool review = pending == null && active != null && ReviewFirst();
             if (review) ShowReview();
             bool showConnection = !review || (Stock() && !HasReceipt());
@@ -181,11 +180,29 @@ public sealed partial class MainWindow
                 flow.Runtime.Exists ? Lang.Get("InstallPage.InstallPage.19") :
                 Lang.Get("InstallPage.InstallPage.20"));
             var nativeStatus = Tag("");
+            var live = ConnectionTag(pending != null);
+            void PaintSteps(bool valid, bool damaged)
+            {
+                ColorSetupTag(nativeStatus, valid ? SetupTone.Verified : damaged ? SetupTone.Attention :
+                    pending == null ? SetupTone.Current : SetupTone.Neutral);
+                ColorSetupTag(live, valid && pending == null ? SetupTone.Current : SetupTone.Neutral);
+            }
+            void CheckingComponent()
+            {
+                ((TextBlock)nativeStatus.Child).Text = Lang.Get("InstallPage.Progress.Checking");
+                PaintSteps(false, false);
+            }
             bool verified = false, broken = flow.Runtime.Exists && !flow.Runtime.Installed;
             var nativeActions = Stack();
             var stage = new ProgressBar { IsIndeterminate = true, Visibility = Visibility.Collapsed };
             bool connected = false;
+            bool driverReady = false;
             Button install = null!;
+            Button probe = null!;
+            // Once a preparation/check/install action has produced a result or
+            // cancellation message, an in-place record refresh must not replace
+            // it with generic "check connection" text.
+            bool actionStatusSticky = false;
             var pictures=Stack();
             var evidence=Note(Lang.Get("InstallPage.InstallPage.21"));
             var freshness=new DispatcherTimer{Interval=TimeSpan.FromMinutes(2)};
@@ -195,14 +212,16 @@ public sealed partial class MainWindow
                 freshness.Stop();
                 clearProbeDisplay?.Invoke();
                 clearProbeDisplay = null;
-                connected=install.IsEnabled=false;
+                connected=driverReady=false;
+                install.IsEnabled=false;
                 install.Visibility=Visibility.Collapsed;
-                Illustrate(pictures,false);
+                pictures.Children.Clear();
                 evidence.Text=Lang.Get("InstallPage.InstallPage.22");
             }
             async Task SelfCheck()
             {
                 ResetEvidence(); verified=false;
+                CheckingComponent();
                 try
                 {
                     nativeText.Text = Lang.Get("InstallPage.InstallPage.23");
@@ -235,6 +254,7 @@ public sealed partial class MainWindow
                 if (repair && await Dialog(Lang.Get("InstallPage.InstallPage.25"), Lang.Get("InstallPage.InstallPage.26"), Lang.Get("InstallPage.InstallPage.27")) != ContentDialogResult.Primary) return;
                 stage.Visibility = Visibility.Visible;
                 ResetEvidence(); verified=false;
+                CheckingComponent();
                 try
                 {
                     await flow.Runtime.Acquire(zip, new Progress<int>(n => { if (!verified) nativeText.Text = Lang.F("InstallPage.InstallPage.28", n); }), CancellationToken.None, repair);
@@ -253,6 +273,7 @@ public sealed partial class MainWindow
                 nativeActions.Children.Clear();
                 ((TextBlock)nativeStatus.Child).Text = verified ? Lang.Get("InstallPage.InstallPage.30") : broken ? Lang.Get("InstallPage.InstallPage.31") :
                     flow.Runtime.Installed ? Lang.Get("InstallPage.InstallPage.32") : Lang.Get("InstallPage.InstallPage.33");
+                PaintSteps(verified, broken);
                 if (broken || !flow.Runtime.Installed)
                     nativeActions.Children.Add(Row(ActionButton(bundled != null ?
                         (flow.Runtime.Exists ? Lang.Get("InstallPage.InstallPage.34") : Lang.Get("InstallPage.InstallPage.35")) :
@@ -262,12 +283,18 @@ public sealed partial class MainWindow
                     nativeActions.Children.Add(ActionButton(Lang.Get("InstallPage.InstallPage.40"), SelfCheck));
             }
             ComponentButtons();
+            var setupPanel = Stack();
             if (showConnection)
-                content.Children.Add(Card(Panel(LabelRow("\uE8B7", Lang.Get("InstallPage.InstallPage.41")), nativeStatus), nativeText, nativeActions, stage,
-                Note(Lang.Get("InstallPage.InstallPage.42"))));
+            {
+                setupPanel.Children.Add(Panel(LabelRow("\uE8B7", Lang.Get("InstallPage.InstallPage.41")), nativeStatus));
+                setupPanel.Children.Add(nativeText);
+                setupPanel.Children.Add(nativeActions);
+                setupPanel.Children.Add(stage);
+                setupPanel.Children.Add(Note(Lang.Get("InstallPage.InstallPage.42")));
+                setupPanel.Children.Add(SetupDivider());
+            }
 
             var installText = Note(Lang.Get("InstallPage.InstallPage.43"));
-            var live = Tag(pending == null ? Lang.Get("InstallPage.InstallPage.44") : Lang.Get("InstallPage.InstallPage.45"));
             if (pending != null)
                 installText.Text = pending.Feedback != null ? Lang.Message(pending.Message) : Lang.Get("InstallPage.InstallPage.46");
             var proceed = Stack();
@@ -276,13 +303,14 @@ public sealed partial class MainWindow
                 flow.RequireClear(active);
                 if (active == null || profiles[active] != "4.00")
                     throw new InvalidDataException(Lang.Get("InstallPage.InstallPage.48"));
-                if (!flow.Runtime.Installed || !connected || broken) throw new InvalidDataException(Lang.Get("InstallPage.InstallPage.49"));
+                if (!flow.Runtime.Installed || !connected || !driverReady || broken) throw new InvalidDataException(Lang.Get("InstallPage.InstallPage.49"));
                 if (await Dialog(Lang.Get("InstallPage.InstallPage.50"), Stack(TitleText((active ?? Lang.Get("InstallJobs.Description.1")) + Lang.Get("InstallPage.InstallPage.51")),
                     Note(Lang.Get("InstallPage.InstallPage.52")),
                     Note(Lang.Get("InstallPage.InstallPage.53")),
                     Note(Lang.Get("InstallPage.InstallPage.54")),
                     Note(Lang.Get("InstallPage.InstallPage.55"))), Lang.Get("InstallPage.InstallPage.56")) != ContentDialogResult.Primary) return;
                 if(!connected || flow.Blocked(active)) throw new InvalidDataException(Lang.Get("InstallPage.InstallPage.57"));
+                actionStatusSticky = true;
                 ResetEvidence();
                 proceed.Children.Clear();
                 ((TextBlock)live.Child).Text = Lang.Get("InstallPage.InstallPage.58");
@@ -309,17 +337,67 @@ public sealed partial class MainWindow
                 { ((TextBlock)live.Child).Text = Lang.Get("InstallPage.InstallPage.66"); installText.Text = Lang.Get("InstallPage.InstallPage.67"); }
                 catch
                 { ((TextBlock)live.Child).Text = Lang.Get("InstallPage.InstallPage.68"); installText.Text = Lang.Get("InstallPage.InstallPage.69"); throw; }
-                finally { ShowTasks(tasks, flow); }
+                finally { RefreshAll(); }
             }, true);
             void ClearProbeDisplay()
             {
                 ((TextBlock)live.Child).Text = Lang.Get("InstallPage.InstallPage.44");
                 installText.Text = Lang.Get("InstallPage.InstallPage.43");
             }
-            freshness.Tick+=(_,_)=>{ResetEvidence(); clearProbeDisplay=ClearProbeDisplay; ((TextBlock)live.Child).Text=Lang.Get("InstallPage.InstallPage.70");installText.Text=Lang.Get("InstallPage.InstallPage.71");};
+            async Task PrepareDrivers()
+            {
+                flow.RequireClear(active);
+                if (active == null || profiles[active] != "4.00")
+                    throw new InvalidDataException(Lang.Get("InstallPage.InstallPage.48"));
+                if (pending != null) throw new InvalidDataException(Lang.Get("InstallPage.InstallPage.49"));
+                if (!flow.Runtime.Installed || broken) throw new InvalidDataException(Lang.Get("InstallPage.InstallPage.49"));
+                if (await Dialog(Lang.Get("InstallPage.Driver.ConfirmTitle"), Stack(
+                    TitleText(Lang.Get("InstallPage.Driver.ConfirmTitle")),
+                    Note(Lang.Get("InstallPage.Driver.Confirm1")),
+                    Note(Lang.Get("InstallPage.Driver.Confirm2")),
+                    Note(Lang.Get("InstallPage.Driver.Confirm3"))),
+                    Lang.Get("InstallPage.Driver.ConfirmGo")) != ContentDialogResult.Primary) return;
+                actionStatusSticky = true;
+                ResetEvidence();
+                ((TextBlock)live.Child).Text = Lang.Get("InstallPage.Driver.Working");
+                installText.Text = Lang.Get("InstallPage.Driver.WorkingHint");
+                evidence.Text = Lang.Get("InstallPage.Driver.EvidenceWorking");
+                stage.Visibility = Visibility.Visible;
+                try
+                {
+                    var result = await flow.Run("prepare", s => installText.Text = Lang.Message(s), approved: true, camera: active);
+                    bool ok = result.TextOf("state") == "driver-ready" &&
+                        result.TryGetProperty("task_complete", out var done) && done.GetBoolean();
+                    if (!ok) throw new InvalidDataException(Lang.Message(result.TextOf("message")));
+                    connected = true;
+                    driverReady = true;
+                    ((TextBlock)live.Child).Text = Lang.Get("InstallPage.Driver.Ready");
+                    installText.Text = Lang.Message(result.TextOf("message"));
+                    evidence.Text = $"{DateTime.Now:HH:mm:ss}   ·   {Lang.Get("InstallPage.Driver.Evidence")}";
+                    pictures.Children.Clear();
+                    pictures.Children.Add(Note(Lang.Get("InstallPage.Driver.Done")));
+                    install.IsEnabled = true;
+                    install.Visibility = Show(true);
+                    freshness.Start();
+                }
+                catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 1223)
+                {
+                    ((TextBlock)live.Child).Text = Lang.Get("InstallPage.Driver.Cancelled");
+                    installText.Text = Lang.Get("InstallPage.Driver.CancelledHint");
+                }
+                catch
+                {
+                    ((TextBlock)live.Child).Text = Lang.Get("InstallPage.Driver.Failed");
+                    installText.Text = Lang.Get("InstallPage.Driver.FailedHint");
+                    throw;
+                }
+                finally { stage.Visibility = Visibility.Collapsed; }
+            }
+            freshness.Tick+=(_,_)=>{actionStatusSticky = true; ResetEvidence(); clearProbeDisplay=ClearProbeDisplay; ((TextBlock)live.Child).Text=Lang.Get("InstallPage.InstallPage.70");installText.Text=Lang.Get("InstallPage.InstallPage.71");};
             pictures.Unloaded+=(_,_)=>freshness.Stop();
             async Task CheckNow()
             {
+                actionStatusSticky = true;
                 ResetEvidence();
                 flow.RequireClear(active);
                 // Success may have arrived on this very page since it was opened.
@@ -347,36 +425,65 @@ public sealed partial class MainWindow
                     bool stock=active!=null && profiles[active]=="4.00";
                     installText.Text=!stock?Lang.Get("InstallPage.InstallPage.76"):!clear?Lang.Get("InstallPage.InstallPage.77"):check.Status;
                     // Guard temporarily disables the parent, so IsEnabled reads false until it returns.
-                    bool canPrepare = connected && stock && !ReviewFirst();
+                    bool canPrepare = stock && clear && !ReviewFirst() && !flow.Interrupted &&
+                        !flow.Blocked(active) && (check.Ready || check.Guide);
                     if (connected && stock && !canPrepare && !HasReceipt())
                     {
                         installText.Text = Lang.Get("InstallPage.Path.CheckAnswer");
                         proceed.Children.Add(ActionButton(Lang.Get("InstallPage.Path.Stock"), ShowStock));
                     }
-                    install.IsEnabled = canPrepare;
-                    install.Visibility = Show(canPrepare);
-                    bool guide=stock && clear && check.Guide && !flow.Interrupted;
-                    Illustrate(pictures,guide);
-                    if(guide)pictures.Children.Add(ActionButton(Lang.Get("InstallPage.InstallPage.78"),CheckNow,true));
-                    if(connected||guide) freshness.Start();
-                    // The recheck action may have been several screens below the result.
+                    // The old manual Zadig guide is replaced by one automatic two-stage preparation.
+                    // Installation stays blocked until that preparation has passed on this connection.
+                    install.IsEnabled = false;
+                    install.Visibility = Visibility.Collapsed;
+                    pictures.Children.Clear();
                     if (canPrepare)
-                        DispatcherQueue.TryEnqueue(() =>
-                        {
-                            if (!install.IsLoaded || install.Visibility != Visibility.Visible) return;
-                            Root.UpdateLayout();
-                            double y = install.TransformToVisual(Scroller).TransformPoint(default).Y;
-                            if (y < 0 || y + install.ActualHeight > Scroller.ActualHeight)
-                                install.StartBringIntoView(new BringIntoViewOptions
-                                    { AnimationDesired = false, VerticalAlignmentRatio = 0.65 });
-                        });
+                    {
+                        installText.Text = Lang.Get("InstallPage.Driver.Needs0336");
+                        pictures.Children.Add(Note(Lang.Get("InstallPage.Driver.Intro")));
+                        pictures.Children.Add(Note(check.Guide ? Lang.Get("InstallPage.Driver.GuideReplaced")
+                            : Lang.Get("InstallPage.Driver.Needs0336")));
+                        pictures.Children.Add(ActionButton(Lang.Get("InstallPage.Driver.Prepare"), PrepareDrivers, true));
+                        freshness.Start();
+                    }
                 }
                 catch { ResetEvidence(); clearProbeDisplay=ClearProbeDisplay; ((TextBlock)live.Child).Text = Lang.Get("InstallPage.InstallPage.79"); installText.Text = Lang.Get("InstallPage.InstallPage.80"); throw; }
             }
             ResetEvidence();
-            var probe=ActionButton(Lang.Get("InstallPage.InstallPage.81"),CheckNow,true);
+            probe=ActionButton(Lang.Get("InstallPage.InstallPage.81"),CheckNow,true);
             probe.IsEnabled=pending==null;
             install.Content=Lang.Get("InstallPage.InstallPage.82");
+
+            // One in-place refresh path for the top interruption card, the
+            // connection/status controls and the bottom record list. It keeps
+            // the user's scroll offset, task selection and expanded sections.
+            void RefreshAll()
+            {
+                double offset = Scroller.VerticalOffset;
+                string? oldFolder = pending?.Folder;
+                bool hadPending = pending != null;
+                RefreshPendingCard();
+                bool pendingChanged = oldFolder != pending?.Folder || hadPending != (pending != null);
+                // A prepare/check/install action result (including cancel/error
+                // text) is sticky. Record refreshes must not replace it with a
+                // generic "check connection" message; only the pending state's
+                // own change may update that text.
+                if (!actionStatusSticky && pendingChanged)
+                {
+                    ((TextBlock)live.Child).Text = pending == null
+                        ? Lang.Get("InstallPage.InstallPage.44") : Lang.Get("InstallPage.InstallPage.45");
+                    if (pending != null)
+                        installText.Text = pending.Feedback != null ? Lang.Message(pending.Message)
+                            : Lang.Get("InstallPage.InstallPage.46");
+                    else if (!connected && !HasReceipt() && flow.LastInstall == null)
+                        installText.Text = Lang.Get("InstallPage.InstallPage.43");
+                }
+                PaintSteps(verified, broken);
+                probe.IsEnabled = pending == null;
+                RefreshProgress();
+                ShowTasks(tasks, flow, RefreshAll);
+                DispatcherQueue.TryEnqueue(() => Scroller.ChangeView(null, offset, null, true));
+            }
             var localRecord = Stack();
             if (pending == null && (active == null || profiles[active] != "4.00"))
             {
@@ -406,17 +513,18 @@ public sealed partial class MainWindow
             };
             reflowPage();
             if (showConnection)
-                content.Children.Add(Card(Panel(LabelRow("\uE722", Lang.Get("InstallPage.InstallPage.2")), live), Note(Lang.Get("InstallPage.InstallPage.83") + (active ?? Lang.Get("InstallPage.InstallPage.84")) + Lang.Get("InstallPage.InstallPage.85")), localRecord, installText,evidence, proceed, connectionActions,pictures,
+            {
+                setupPanel.Children.Add(Stack(Panel(LabelRow("\uE722", Lang.Get("InstallPage.InstallPage.2")), live), Note(Lang.Get("InstallPage.InstallPage.83") + (active ?? Lang.Get("InstallPage.InstallPage.84")) + Lang.Get("InstallPage.InstallPage.85")), localRecord, installText,evidence, proceed, connectionActions,pictures,
                 new Expander { Header=Lang.Get("InstallPage.InstallPage.86"),HorizontalAlignment=HorizontalAlignment.Stretch,Content=
-                Note(Lang.Get("InstallPage.InstallPage.87")) },
-                ActionButton(Lang.Get("InstallPage.InstallPage.88"), async () =>
-                {
-                    if (!Directory.Exists(flow.Tasks)) { await Dialog(Lang.Get("InstallPage.InstallPage.89"),Lang.Get("InstallPage.InstallPage.90")); return; }
-                    await OpenFolder(flow.Tasks);
-                })));
-            ShowTasks(tasks,flow);
+                Note(Lang.Get("InstallPage.InstallPage.87")) }));
+                content.Children.Add(Card(setupPanel));
+            }
+            // Driver management is a dedicated top-level page (tab "驱动"), so it is
+            // reachable from daily/update pages for prepared/upgraded users too.
+            ShowTasks(tasks, flow, RefreshAll);
             content.Children.Add(tasks);
-            if (flow.Blocked(active)) content.Children.Add(Note(Lang.Get("InstallPage.InstallPage.91")));
+            if (flow.Blocked(active) && pending == null)
+                content.Children.Add(Note(Lang.Get("InstallPage.InstallPage.91")));
             var records = Stack();
             var historyStatus = Tag(Lang.Get("InstallPage.InstallPage.92"));
             var countLabel = (TextBlock)historyStatus.Child;
@@ -489,8 +597,8 @@ public sealed partial class MainWindow
 #endif
             if (Directory.Exists(legacy)) controls.Children.Add(ActionButton(Lang.Get("InstallPage.InstallPage.112"), () => Review(legacy)));
             content.Children.Add(Card(Panel(LabelRow("\uE8B7", Lang.Get("InstallPage.InstallPage.113")), historyStatus),
-                Note(Lang.Get("InstallPage.InstallPage.114")), controls, records));
-            content.Children.Add(Card(Panel(LabelRow("\uE8A5", Lang.Get("InstallPage.InstallPage.115")),
+                Note(Lang.Get("InstallPage.InstallPage.114")), controls, records, SetupDivider(),
+                Panel(LabelRow("\uE8A5", Lang.Get("InstallPage.InstallPage.115")),
                     Tag(preferred == null ? Lang.Get("InstallPage.InstallPage.116") : Lang.Get("InstallPage.InstallPage.117") + preferred[..8])),
                 Note(Lang.Get("InstallPage.InstallPage.118")), packageActions));
             // Local preparation only. Never probe a device or start a download on navigation.

@@ -7,7 +7,7 @@ public sealed partial class MainWindow
 {
     private void MakeTabs()
     {
-        foreach(var (index,caption,icon) in new[]{(7,Lang.Get("Workbench.MakeTabs.1"),"\uE80F"),(1,Lang.Get("Workbench.MakeTabs.2"),"\uE74C"),(2,Lang.Get("RecoveryPage.FeatureLabel.2"),"\uE790"),(8,Lang.Get("Workbench.MakeTabs.3"),"\uE8D6")})
+        foreach(var (index,caption,icon) in new[]{(7,Lang.Get("Workbench.MakeTabs.1"),"\uE80F"),(1,Lang.Get("Workbench.MakeTabs.2"),"\uE74C"),(2,Lang.Get("RecoveryPage.FeatureLabel.2"),"\uE790"),(8,Lang.Get("Workbench.MakeTabs.3"),"\uE8D6"),(10,Lang.Get("Workbench.MakeTabs.4"),"\uE8B7")})
         {
             var tab=new Button { Tag=index, MinHeight=44, Padding=new Thickness(15,8,15,8), BorderThickness=new Thickness(0),
                 Content=Row(new FontIcon{Glyph=icon,FontSize=16},LabelLine(caption,15,true)) };
@@ -39,8 +39,8 @@ public sealed partial class MainWindow
         string hint=choice?.Partition1Prepared switch {true=>Lang.Get("Workbench.Home.3"),false=>Lang.Get("Workbench.Home.4"),_=>Lang.Get("Workbench.Home.5")};
         bool updating=false; string last=Lang.Get("Workbench.Home.6");
         if(pending!=null)
-            Other.Children.Add(Card(TitleText(Lang.Get("Workbench.Home.7")),Note(pending.Description),Note(Lang.Message(pending.Message)),
-                Row(ActionButton(Lang.Get("InstallPage.InstallPage.124"),()=>Visit(3),true),ActionButton(Lang.Get("Workbench.Home.8"),()=>Visit(0)))));
+            Other.Children.Add(Card(TitleText(Lang.Get("Workbench.Home.7")),Note(TaskLabel(pending) + "   ·   " + pending.Stage),Note(Lang.Get("InstallPage.Pending.Keep1")),
+                Row(ActionButton(Lang.Get("Workbench.Home.8"),()=>Visit(0),true),ActionButton(Lang.Get("InstallPage.InstallPage.124"),()=>Visit(3)))));
         if(active!=null)
         {
             var h=await core.Call(["history","--camera="+active]);

@@ -13,6 +13,8 @@ Check(Problem("4.44", "4.45", "4.44") != null && Problem("4.97", "4.98", "4.99")
 Check(!VersionOk("4.5") && !VersionOk(" 4.4") && !VersionOk("4.０４"), "拒绝歧义输入");
 FirstInstallChecks.Run(Check);
 LanguageChecks.Run(Check);
+DriverFlowChecks.Run(Check);
+InstallPolicyChecks.Run(Check);
 
 string Hash(byte[] raw) => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(raw));
 var original = Filters.Pack(Filters.Defaults());
@@ -125,8 +127,11 @@ if(args.Length==2 && args[0]=="--workbench"){
     Check(true,"35 个 R5S 十档校验、剪裁和损坏拒绝，23 份 WAV 对照");
     var p=new Dictionary<string,object?>{{"present",true},{"kind","ordinary"},{"model","ILCE-7RM5"},{"observed_product","ILCE-7RM5"},{"pid",3594},{"instance",@"USB\VID_054C&PID_0E0A\TEST"},{"drivers",new[]{"USBSTOR"}},{"interface",null},{"expected_interface",new{number=0}},{"driver_ready",false},{"driver_error","fixture"}};
     ConnectionEvidence See(string svc="USBSTOR",string state="not-ready")=>ConnectionEvidence.Inspect(System.Text.Json.JsonSerializer.SerializeToElement(p),state,_=>svc);
-    Check(See().Guide && !See("WINUSB").Guide && !See("usbccgp").Guide && !See("USBSTOR","ready").Guide,"Zadig 仅已核实存储驱动");
-    p["driver_ready"]=true;p["interface"]=p["expected_interface"];Check(See("WINUSB","ready").Ready && !See("WINUSB","ready").Guide,"已就绪不推荐替换");
+    Check(See().Guide && !See("WINUSB").Guide && !See("usbccgp").Guide && !See("USBSTOR","ready").Guide,"自动驱动准备仅已核实存储驱动");
+    p["driver_ready"]=true;p["interface"]=p["expected_interface"];
+    Check(See("WINUSB","ready").Ready && !See("WINUSB","ready").Guide,"WinUSB 已就绪不推荐替换");
+    Check(See("LIBUSBK","ready").Ready && !See("LIBUSBK","ready").Guide,"libusbK 已就绪不推荐替换");
+    Check(See("LIBUSB0","ready").Ready && !See("LIBUSB0","ready").Guide,"libusb0 已就绪不推荐替换");
     p["instance"]=@"USB\VID_054C&PID_0E0A&MI_00\TEST";Check(!See("WINUSB","ready").Ready&&!See().Guide,"复合节点停止");
     return;
 }

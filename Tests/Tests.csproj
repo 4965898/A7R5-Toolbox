@@ -15,6 +15,8 @@
   <Compile Include="../App/SetupClient.cs" Link="SetupClient.cs"/>
   <Compile Include="../App/InstallRuntime.cs" Link="InstallRuntime.cs"/>
   <Compile Include="../App/InstallJobs.cs" Link="InstallJobs.cs"/>
+  <Compile Include="../App/InstallShare.cs" Link="InstallShare.cs"/>
+  <Compile Include="../App/InstallTaskPolicy.cs" Link="InstallTaskPolicy.cs"/>
   <Compile Include="../App/BackupFailure.cs" Link="BackupFailure.cs"/>
   <Compile Include="../App/InstallFlow.cs" Link="InstallFlow.cs"/>
   <Compile Include="../App/Install.cs" Link="Install.cs"/>

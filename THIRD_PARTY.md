@@ -56,7 +56,11 @@ See THIRD_PARTY_NOTICES.md.
 
 ## 工作台体验版
 
-声音兼容性参考 Hearts-Ace / REA 的 R5S 与 F0 格式。工作台用 C# 计算 Blackman 窗插值核，未附社区音效、音频样本或 Zadig 程序。Zadig 图文为操作示意，官网 https://zadig.akeo.ie/ 。
+声音兼容性参考 Hearts-Ace / REA 的 R5S 与 F0 格式。工作台用 C# 计算 Blackman 窗插值核，未附社区音效或音频样本。手动的 Zadig 四步图文引导已移除；首次安装页改为随包自动准备两阶段 WinUSB 驱动。
+
+## 自动驱动准备 / Automatic driver preparation
+
+Windows 首次安装的「自动准备驱动并测试连接」随包使用 `wdi-simple.exe`（[libwdi](https://github.com/pbatard/libwdi)，LGPL-3.0；固件/驱动仅在用户显式点击并确认管理员权限后，对 Sony `054C:0E0A` / `054C:0336` 使用）。二进制与许可/来源在 `InstallBackend/DriverSetup/`：`wdi-simple.exe`、`wdi-simple.exe.sha256`、`LICENSE-LGPL-3.0.txt`、`LICENSE-GPL-3.0.txt`、`AUTHORS.txt`、`README-libwdi.md`、`wdi-simple.c`、`SOURCE.txt`。固定成员 SHA-256：`27b6d9847d874674b7c412af124acf64b0b1efa397e3bbea8eab9950a6a08ee0`（来源归档 `Timocop/libwdi-wdi-releases` v1.0 x64，归档 SHA `d5aace13a3c1d5980113a5938fbee2edaa788ed625e3c554ff47da24cde39cda`）。该可执行文件未签名；它使用 libwdi 生成的 WinUSB 驱动包和证书。上游许可及对应源码获取方式见同目录 SOURCE.txt。工具箱恢复普通 MSC 前只会导出普通 054C:0E0A 当前绑定的 OEM 驱动包，并保留 054C:0336 驱动；不自动重启，不改 Windows 原生驱动。
 
 ## 配方来源
 新版目录按 [REA ColorLab 固定版本](https://github.com/Liwenru88/a7r5-rea/tree/7e5695a5df9db92d1940f2f2656100e888697b89/sony-r5-colorlab/filters) 的单槽摘要核对。参数参考 [Hearts-Ace 的公开配方及历史版本](https://github.com/Hearts-Ace/sony-a7r5-custom-firmware)。HNCS-C2 与 HNCS-F2 为项目本地拟合，非品牌官方配方。仅供本地个人研究。外部分发前应另核对各配方使用条件。

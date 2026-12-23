@@ -22,10 +22,52 @@ internal static class OperationLease
     }
 }
 
-internal sealed record InstallJob(string Folder, string Camera, string Stage, string Message, bool Unresolved)
+internal sealed record InstallJob(string Folder, string Camera, string Stage, string Message, bool Unresolved,
+    bool Unreadable = false)
 {
+    // Conservative reminder/blocking predicate: an unowned task, or no selected
+    // camera, keeps blocking so the user is not silently allowed to continue.
+    // It is NOT proof that a task belongs to the selected camera; use
+    // IsConfirmedFor before moving anything.
     public bool Affects(string? camera) => Unresolved &&
         (string.IsNullOrWhiteSpace(camera) || string.IsNullOrWhiteSpace(Camera) || Camera == camera);
+    public bool IsAssociatedWith(string? camera) =>
+        !string.IsNullOrWhiteSpace(camera) && string.Equals(Camera, camera, StringComparison.Ordinal);
+    public bool IsConfirmedFor(string? camera) => Unresolved && IsAssociatedWith(camera);
+    public bool IsUnowned => Unresolved && string.IsNullOrWhiteSpace(Camera);
+    public bool IsOtherCamera(string? camera) => Unresolved && !IsUnowned && !IsConfirmedFor(camera);
+    // Tasks left in a failed archive staging folder are not in InstallTasks;
+    // they must remain visible and blocking, but cannot be archived again.
+    public bool IsStagedForRollback =>
+        (Path.GetFileName(Path.GetDirectoryName(Folder) ?? "") ?? "")
+            .StartsWith(".retry-staging-", StringComparison.OrdinalIgnoreCase);
+    public bool NeedsStagingRecovery => Unreadable || IsStagedForRollback;
+    public string ShortId
+    {
+        get
+        {
+            string name = Path.GetFileName(Folder);
+            int dash = name.LastIndexOf('-');
+            string tail = dash >= 0 && dash + 1 < name.Length ? name[(dash + 1)..] : name;
+            return tail.Length == 0 ? "----" : tail[..Math.Min(4, tail.Length)].ToUpperInvariant();
+        }
+    }
+    // Only a validated request field is eligible for default sharing.
+    public string RequestVersion
+    {
+        get
+        {
+            try
+            {
+                var request = Read(Path.Combine(Folder, "request.json"));
+                string value = request.TextOf("current");
+                return VersionOk(value) ? value : "";
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException
+                or JsonException or InvalidOperationException or KeyNotFoundException)
+            { return ""; }
+        }
+    }
     public string Description => $"{Path.GetFileName(Folder)}   ·   {(Camera.Length == 0 ? Lang.Get("InstallJobs.Description.1") : Camera)}   ·   {Stage}";
     public bool HasBackup
     {
@@ -68,6 +110,48 @@ internal sealed record InstallJob(string Folder, string Camera, string Stage, st
 
     public bool IsPrepared { get; private init; }
     public string? Feedback { get; private init; }
+
+    // Old failed first-install tasks normally stopped before any update write.
+    // They can be archived for a retry only when a readable summary says the
+    // task never reached the write stage, no update directory exists, and the
+    // summary does not report an unknown write result. Anything else keeps the
+    // original pause and goes through recovery.
+    public bool CanArchiveForRetry
+    {
+        get
+        {
+            if (!Unresolved || string.IsNullOrWhiteSpace(Folder) || NeedsStagingRecovery) return false;
+            try
+            {
+                Plain(Folder);
+                if (Directory.Exists(Path.Combine(Folder, "update"))) return false;
+                string summary = Path.Combine(Folder, "summary.json");
+                if (!File.Exists(summary)) return false;
+                var result = Read(summary);
+                // Missing fields are unknown evidence, not permission to archive.
+                if (!result.TryGetProperty("state", out var stateElement) ||
+                    stateElement.ValueKind != JsonValueKind.String) return false;
+                if (!result.TryGetProperty("stage", out var stageElement) ||
+                    stageElement.ValueKind != JsonValueKind.String) return false;
+                if (!result.TryGetProperty("task_complete", out var completeElement) ||
+                    completeElement.ValueKind != JsonValueKind.False) return false;
+                if (!result.TryGetProperty("device_IO", out var ioElement) ||
+                    ioElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return false;
+                if (result.TryGetProperty("write_result_unknown", out var unknown) &&
+                    unknown.ValueKind != JsonValueKind.False) return false;
+                string stage = stageElement.GetString()!.ToLowerInvariant();
+                string state = stateElement.GetString()!.ToLowerInvariant();
+                if (stage is not ("preflight" or "backup" or "backup-check" or "manifest" or "continuity"))
+                    return false;
+                if (state is not ("incomplete" or "not-started" or "stopped-before-write"))
+                    return false;
+                return true;
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException
+                or JsonException or InvalidOperationException or KeyNotFoundException)
+            { return false; }
+        }
+    }
     private string BackupReceipt => Path.Combine(Folder, "backup", "result.json");
     public bool HasSavedCopy => Unresolved && StudioReceipt.HasSavedCopy(BackupReceipt);
     public string VerifySavedCopy() => StudioReceipt.VerifySavedCopy(BackupReceipt);

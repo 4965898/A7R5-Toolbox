@@ -9,6 +9,18 @@ import unittest
 import backend
 
 
+def main_job(data_root, *, action="install", name="job", **overrides):
+    """Create a job in the real task layout with its expected engine path."""
+    data_root = Path(data_root)
+    job = data_root / "InstallTasks" / name
+    job.mkdir(parents=True, exist_ok=True)
+    engine = data_root / "InstallRuntime" / "v1.0" / "A7R5-Studio" / "A7R5Studio" / "engine"
+    request = dict(schema=1, action=action, approved=True, current="4.00",
+                   engine=str(engine), **overrides)
+    (job / "request.json").write_text(json.dumps(request))
+    return job
+
+
 class Fake:
     def __init__(self, *, ready=True, backup_ok=True, update_ok=True, changed=False, installed=False):
         self.ready, self.backup_ok, self.update_ok = ready, backup_ok, update_ok
@@ -379,12 +391,10 @@ class BackendTests(unittest.TestCase):
 
     def test_failed_job_not_replayed(self):
         with TemporaryDirectory() as d:
-            p = Path(d)
-            request=dict(schema=1, action="install", approved=True, current="4.00", engine="fixture")
-            (p/"request.json").write_text(json.dumps(request))
+            job = main_job(d)
             f = Fake(update_ok=False)
-            self.assertEqual(backend.main(["--job",d],lambda _:f),1)
-            self.assertEqual(backend.main(["--job",d],lambda _:f),3)
+            self.assertEqual(backend.main(["--job",str(job)],lambda _:f),1)
+            self.assertEqual(backend.main(["--job",str(job)],lambda _:f),3)
             self.assertEqual(f.calls.count("update"),1)
 
     def test_exception_keeps_update_stage(self):
@@ -394,10 +404,9 @@ class BackendTests(unittest.TestCase):
                     raise RuntimeError("interrupted")
                 return super().execute(request, job)
         with TemporaryDirectory() as d:
-            p=Path(d)
-            (p/"request.json").write_text(json.dumps(dict(schema=1,action="install",approved=True,current="4.00",engine="fixture")))
-            self.assertEqual(backend.main(["--job",d],lambda _:Broken()),1)
-            result=json.loads((p/"summary.json").read_text())
+            job=main_job(d)
+            self.assertEqual(backend.main(["--job",str(job)],lambda _:Broken()),1)
+            result=json.loads((job/"summary.json").read_text())
             self.assertEqual(result["stage"],"update")
             self.assertTrue(result["write_result_unknown"])
             self.assertFalse(result["can_replug"])
@@ -543,12 +552,10 @@ assert native.execute({"kind":"backup"}, None) == {"cleanup":True,"marker":True}
                         if request["kind"] == "backup":
                             return good
                         return dict(good, **malformed) if isinstance(malformed, dict) else malformed
-                p = Path(d)
-                (p/"request.json").write_text(json.dumps(dict(schema=1, action="install", approved=True,
-                                                               current="4.00", engine="fixture")))
+                job = main_job(d)
                 fake = Malformed()
-                self.assertEqual(backend.main(["--job", d], lambda _: fake), 1)
-                result = json.loads((p/"summary.json").read_text())
+                self.assertEqual(backend.main(["--job", str(job)], lambda _: fake), 1)
+                result = json.loads((job/"summary.json").read_text())
                 self.assertTrue(result["write_result_unknown"])
                 self.assertFalse(result["can_replug"])
                 self.assertFalse(result.get("USB_recovered"))
@@ -556,13 +563,9 @@ assert native.execute({"kind":"backup"}, None) == {"cleanup":True,"marker":True}
 
     def test_orphan_install_not_reentered(self):
         with TemporaryDirectory() as d:
-            base=Path(d)/"InstallTasks"
-            for key in ("old","new"):
-                job=base/key
-                job.mkdir(parents=True)
-                (job/"request.json").write_text(json.dumps(dict(schema=1,action="install",
-                    approved=True,current="4.00",engine="fixture")))
-            (base/"old"/"STARTED").mkdir()
+            old=main_job(d, name="old")
+            job=main_job(d, name="new")
+            (old/"STARTED").mkdir()
             f=Fake()
             self.assertEqual(backend.main(["--job",str(job)],lambda _:f),1)
             self.assertEqual(f.calls,[])

@@ -44,12 +44,13 @@ internal sealed record ConnectionEvidence(bool Ready, bool Guide, string Status,
         if(!Regex.IsMatch(instance,@"\AUSB\\VID_054C&PID_0E0A\\[A-Za-z0-9_.&-]+\z",RegexOptions.IgnoreCase))
             return Stop(Lang.Get("ConnectionEvidence.Inspect.8"),Lang.Get("ConnectionEvidence.Inspect.9"));
         var driver=service(instance)?.Trim().ToUpperInvariant();
-        var proof=Lang.Get("ConnectionEvidence.Inspect.10")+(driver is "USBSTOR" or "WINUSB"?driver:Lang.Get("ConnectionEvidence.Inspect.11"));
-        if(state=="ready" && Is("driver_ready",JsonValueKind.True) && driver=="WINUSB" &&
+        bool usable = driver is "WINUSB" or "LIBUSBK" or "LIBUSB0";
+        var proof=Lang.Get("ConnectionEvidence.Inspect.10")+(driver is "USBSTOR" || usable?driver:Lang.Get("ConnectionEvidence.Inspect.11"));
+        if(state=="ready" && Is("driver_ready",JsonValueKind.True) && usable &&
             Is("interface",JsonValueKind.Object) && Is("expected_interface",JsonValueKind.Object) &&
             JsonElement.DeepEquals(p.GetProperty("interface"),p.GetProperty("expected_interface")))
             return new(true,false,Lang.Get("ConnectionEvidence.Inspect.12"),proof+Lang.Get("ConnectionEvidence.Inspect.13"));
-        if(driver=="WINUSB")return Stop(Lang.Get("ConnectionEvidence.Inspect.14"),proof+Lang.Get("ConnectionEvidence.Inspect.15"));
+        if(usable)return Stop(Lang.Get("ConnectionEvidence.Inspect.14"),proof+Lang.Get("ConnectionEvidence.Inspect.15"));
         if(state=="not-ready" && Is("driver_ready",JsonValueKind.False) && Is("interface",JsonValueKind.Null)
             && Is("expected_interface",JsonValueKind.Object) && Field("driver_error").Length>0 && driver=="USBSTOR"
             && Is("drivers",JsonValueKind.Array) && p.GetProperty("drivers").GetArrayLength()>0
