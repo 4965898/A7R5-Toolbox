@@ -161,7 +161,8 @@ def run_prepare(output, *, pnp_nodes, ensure_service_driver, emit=lambda message
     port = None
     deadline = clock() + 120
 
-    def timeout():
+    # Keep the helper name distinct from Driver.read's timeout parameter.
+    def io_timeout():
         remaining = deadline - clock()
         if remaining <= 0:
             raise TimeoutError("驱动准备测试超过批准的时间上限。")
@@ -227,7 +228,7 @@ def run_prepare(output, *, pnp_nodes, ensure_service_driver, emit=lambda message
             if self.phase != "auth":
                 operation.guard_packet(data)
             report["camera_protocol_requests"] += 1
-            count = self.device.write(self.ep_out, data, timeout=timeout())
+            count = self.device.write(self.ep_out, data, timeout=io_timeout())
             if count != len(data):
                 raise IOError("USB 短写；不重试请求")
             return count
@@ -235,7 +236,7 @@ def run_prepare(output, *, pnp_nodes, ensure_service_driver, emit=lambda message
         def read(self, length, ep=0, timeout=None):
             if ep or not 1 <= length <= 4100:
                 raise PermissionError("读取超出本轮端点/长度限制")
-            return bytes(self.device.read(self.ep_in, length, timeout=timeout()))
+            return bytes(self.device.read(self.ep_in, length, timeout=io_timeout()))
 
         def vendorRequestOut(self, request, value, index, data=b""):
             if (request, value, index) not in (START, STOP) or data:
@@ -243,7 +244,7 @@ def run_prepare(output, *, pnp_nodes, ensure_service_driver, emit=lambda message
             operation = "start" if value == START[1] else "stop"
             try:
                 report["camera_protocol_requests"] += 1
-                self.device.ctrl_transfer(0x43, request, value, index, data, timeout=timeout())
+                self.device.ctrl_transfer(0x43, request, value, index, data, timeout=io_timeout())
                 log("service_control_returned", operation=operation)
             except usb.core.USBError as exc:
                 # Upstream system_dump.session treats LIBUSB_ERROR_PIPE (-9) on

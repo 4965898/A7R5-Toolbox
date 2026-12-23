@@ -64,6 +64,9 @@ class Device:
         return {(0, 0): Interface()}
 
     def write(self, data, *args, **kwargs):
+        # Support both the fake-auth form (data) and the PyUSB form (endpoint, data).
+        if isinstance(data, int) and args:
+            data = args[0]
         self.writes.append(data)
         return len(data)
 
@@ -122,6 +125,18 @@ class PipeStartAuth(FakeAuth):
 
     def start(self):
         self.driver.vendorRequestOut(*prepare_session.START)
+
+
+class TimeoutReadAuth(FakeAuth):
+    """Exercise the real Driver.write/read path with the default read timeout."""
+
+    def start(self):
+        self.driver.vendorRequestOut(*prepare_session.START)
+
+    def authenticate(self):
+        self.driver.write(b"\xff\xfe\x00\x00" + b"\0" * 512)
+        self.driver.read(1)
+        super().authenticate()
 
 
 def modules(device_cls=Device, auth_cls=FakeAuth):
@@ -245,6 +260,15 @@ class RunPrepareChecks(unittest.TestCase):
         self.assertTrue(report["first_authentication_passed"])
         self.assertTrue(report["second_authentication_passed"])
         self.assertTrue(report["normal_return_observed"])
+        self.assertTrue(report["prepare_passed"])
+        self.assertEqual(ensured, [0x0336])
+
+    def test_authenticate_real_read_path_keeps_timeout_helper_callable(self):
+        fake, _ = modules(auth_cls=TimeoutReadAuth)
+        state = {"phase": "ordinary", "attempt": 1}
+        report, ensured = self._run(state, wait_seconds=2, attempts=2, cooldown=1,
+                                    return_seconds=1, fake=fake)
+        self.assertTrue(report["first_authentication_passed"])
         self.assertTrue(report["prepare_passed"])
         self.assertEqual(ensured, [0x0336])
 
