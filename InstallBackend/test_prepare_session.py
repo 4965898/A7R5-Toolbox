@@ -11,6 +11,10 @@ from unittest.mock import patch
 import prepare_session
 
 
+class UsbError(Exception):
+    pass
+
+
 class Clock:
     def __init__(self):
         self.now = 0.0
@@ -73,6 +77,23 @@ class Device:
         return 0
 
 
+class PipeStartDevice(Device):
+    """Simulate libusb backend_error_code -9 (`Pipe error`) on vendor START."""
+    pipe_code = -9
+
+    def ctrl_transfer(self, *args, **kwargs):
+        if len(args) >= 3 and args[0] == 0x43 and args[2] == prepare_session.START[1]:
+            self.controls.append(args)
+            error = UsbError("[Errno 32] Pipe error")
+            error.backend_error_code = self.pipe_code
+            raise error
+        return super().ctrl_transfer(*args, **kwargs)
+
+
+class BadPipeStartDevice(PipeStartDevice):
+    pipe_code = -1
+
+
 class FakeAuth:
     def __init__(self, driver):
         self.driver = driver
@@ -96,18 +117,22 @@ class FakeAuth:
         return 0, b""
 
 
-def modules():
-    """Install a minimal fake usb/system_dump/pmca import environment."""
-    class UsbError(Exception):
-        pass
+class PipeStartAuth(FakeAuth):
+    """Use the real START/STOP vendor control path (like SonySenserAuthDevice)."""
 
+    def start(self):
+        self.driver.vendorRequestOut(*prepare_session.START)
+
+
+def modules(device_cls=Device, auth_cls=FakeAuth):
+    """Install a minimal fake usb/system_dump/pmca import environment."""
     def find(find_all=False, idVendor=None, backend=None, **kwargs):
         state = find.state
         if state["phase"] == "ordinary":
-            return [Device(0x0E0A, state)]
+            return [device_cls(0x0E0A, state)]
         if state["phase"] in ("service", "service_pending"):
-            return [Device(0x0E0A, state), Device(0x0336, state)] if state["phase"] == "service" else [Device(0x0E0A, state)]
-        return [Device(0x0E0A, state)]
+            return [device_cls(0x0E0A, state), device_cls(0x0336, state)] if state["phase"] == "service" else [device_cls(0x0E0A, state)]
+        return [device_cls(0x0E0A, state)]
 
     find.state = {"phase": "ordinary", "attempt": 1}
     usb = ModuleType("usb")
@@ -159,7 +184,7 @@ def modules():
     pmca_usb = ModuleType("pmca.usb")
     pmca_usb.__path__ = []
     sony = ModuleType("pmca.usb.sony")
-    sony.SonySenserAuthDevice = FakeAuth
+    sony.SonySenserAuthDevice = auth_cls
     return {"usb": usb, "usb.core": core, "usb.util": util, "usb.backend": backend,
             "usb.backend.libusb1": libusb1, "system_dump": system_dump,
             "system_dump.core": core_mod, "system_dump.environment": env,
@@ -169,8 +194,11 @@ def modules():
 
 
 class RunPrepareChecks(unittest.TestCase):
-    def _run(self, state, after_ensure="service", **kwargs):
-        fake, find = modules()
+    def _run(self, state, after_ensure="service", fake=None, **kwargs):
+        if fake is None:
+            fake, find = modules()
+        else:
+            find = fake["usb.core"].find
         find.state = state
         clock = Clock()
         ensured = []
@@ -208,6 +236,25 @@ class RunPrepareChecks(unittest.TestCase):
         self.assertEqual(report["preload_written"], False)
         self.assertEqual(report["card_formatted"], False)
         self.assertEqual(report["service_stop_attempts"], 1)
+
+    def test_start_control_pipe_error_is_tolerated_like_upstream(self):
+        fake, _ = modules(device_cls=PipeStartDevice, auth_cls=PipeStartAuth)
+        state = {"phase": "ordinary", "attempt": 1}
+        report, ensured = self._run(state, wait_seconds=2, attempts=2, cooldown=1,
+                                    return_seconds=1, fake=fake)
+        self.assertTrue(report["first_authentication_passed"])
+        self.assertTrue(report["second_authentication_passed"])
+        self.assertTrue(report["normal_return_observed"])
+        self.assertTrue(report["prepare_passed"])
+        self.assertEqual(ensured, [0x0336])
+
+    def test_start_control_other_usb_error_stops(self):
+        fake, _ = modules(device_cls=BadPipeStartDevice, auth_cls=PipeStartAuth)
+        state = {"phase": "ordinary", "attempt": 1}
+        with self.assertRaisesRegex(RuntimeError, "Pipe error") as caught:
+            self._run(state, wait_seconds=1, attempts=1, cooldown=0.01,
+                      return_seconds=0.5, fake=fake)
+        self.assertIn("阶段：service_start", str(caught.exception))
 
     def test_no_service_waits_for_ordinary_and_retries(self):
         state = {"phase": "ordinary", "attempt": 1, "no_service_attempts": 1}

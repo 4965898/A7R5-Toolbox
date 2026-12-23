@@ -240,8 +240,21 @@ def run_prepare(output, *, pnp_nodes, ensure_service_driver, emit=lambda message
         def vendorRequestOut(self, request, value, index, data=b""):
             if (request, value, index) not in (START, STOP) or data:
                 raise PermissionError("拒绝其他控制请求")
-            report["camera_protocol_requests"] += 1
-            self.device.ctrl_transfer(0x43, request, value, index, data, timeout=timeout())
+            operation = "start" if value == START[1] else "stop"
+            try:
+                report["camera_protocol_requests"] += 1
+                self.device.ctrl_transfer(0x43, request, value, index, data, timeout=timeout())
+                log("service_control_returned", operation=operation)
+            except usb.core.USBError as exc:
+                # Upstream system_dump.session treats LIBUSB_ERROR_PIPE (-9) on
+                # the vendor START/STOP control request as a tolerated event,
+                # not a failed authentication. Keep the same semantics here:
+                # the following auth exchange and ordinary-USB return are the
+                # actual proof. Any other USB error still stops immediately.
+                log("service_control_usb_error", operation=operation,
+                    message=str(exc), backend_error_code=getattr(exc, "backend_error_code", None))
+                if getattr(exc, "backend_error_code", None) != -9:
+                    raise
 
     class Auth(SonySenserAuthDevice):
         def _sendAuthPacket(self, command, data=b""):
@@ -371,7 +384,9 @@ def run_prepare(output, *, pnp_nodes, ensure_service_driver, emit=lambda message
         report["failure_phase"] = report.get("phase", "prepare")
         report["failure_traceback"] = traceback.format_exc()
         log("error", message=report["failure"], phase=report["failure_phase"])
-        raise
+        raise RuntimeError(
+            f"驱动准备测试未通过（阶段：{report['failure_phase']}）：{type(error).__name__}: {error}。"
+            "请保留任务和日志，勿重复安装。") from error
     finally:
         release()
         try:
